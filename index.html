@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Information Systems SAU Trainer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one centred column; home = topic "schema" grid, modes = single focused card */
+:root{
+  --bg:#eef2f4; --surface:#ffffff; --ink:#13222c; --muted:#5a6b76; --line:#d3dce1;
+  --accent:#1b6e86; --accent-ink:#ffffff; --key:#c98a12; --key-soft:#fbf0d9;
+  --ok:#1f8a4c; --ok-soft:#e1f3e8; --bad:#c23b3b; --bad-soft:#fbe5e5; --code:#0f2a36; --code-ink:#d9eef3;
+  --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"IBM Plex Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e171d; --surface:#16232b; --ink:#e4edf1; --muted:#93a6b1; --line:#2a3b45;
+  --accent:#4fb3cf; --accent-ink:#06222b; --key:#e7b24a; --key-soft:#3a2e15;
+  --ok:#4cc583; --ok-soft:#173527; --bad:#ef7a7a; --bad-soft:#3c1d1f; --code:#08141a; --code-ink:#cfe9f0; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e171d; --surface:#16232b; --ink:#e4edf1; --muted:#93a6b1; --line:#2a3b45;
+  --accent:#4fb3cf; --accent-ink:#06222b; --key:#e7b24a; --key-soft:#3a2e15;
+  --ok:#4cc583; --ok-soft:#173527; --bad:#ef7a7a; --bad-soft:#3c1d1f; --code:#08141a; --code-ink:#cfe9f0; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(1.7rem,4.5vw,2.5rem);font-weight:800;letter-spacing:-.01em}
+h2{font-size:1.3rem;font-weight:600}
+.eyebrow{font:500 .75rem var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}
+header.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:14px}
+.overall{font-family:var(--f-mono);font-size:.85rem;text-align:right}
+.overall b{font-size:1.4rem;font-family:var(--f-display);display:block}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible,input:focus-visible,textarea:focus-visible,label:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+.btn{border:1.5px solid var(--ink);background:var(--surface);border-radius:8px;padding:9px 16px;font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.ghost{border-color:var(--line)}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+/* modes */
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.mode{text-align:left;border:1.5px solid var(--line);background:var(--surface);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.mode:hover{border-color:var(--accent)}
+.mode strong{font-family:var(--f-display);font-size:1.1rem}
+.mode span{color:var(--muted);font-size:.88rem}
+.mode.exam{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mode.exam span{color:inherit;opacity:.75}
+/* topics as schema */
+.schema-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.topic{background:var(--surface);border:1.5px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer}
+.topic.off{opacity:.5}
+.topic .th{display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);font-family:var(--f-mono);font-size:.8rem;color:var(--muted)}
+.topic .th input{width:18px;height:18px;accent-color:var(--accent);margin:0}
+.topic .th .n{margin-left:auto}
+.topic .tb{padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px;flex:1}
+.topic h3{font-size:1.05rem;font-weight:600}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.bar.k i{background:var(--key)}
+.meta{display:flex;justify-content:space-between;font:400 .78rem var(--f-mono);color:var(--muted)}
+/* stage */
+.stage{background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:clamp(16px,4vw,28px);display:flex;flex-direction:column;gap:16px}
+.stage-top{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.chip{font:500 .75rem var(--f-mono);background:var(--key-soft);color:var(--ink);border:1px solid var(--key);border-radius:999px;padding:3px 10px}
+.progress{height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--accent);transition:width .25s}
+.q{font-size:1.15rem;font-weight:500;line-height:1.45;white-space:pre-line}
+pre.code{background:var(--code);color:var(--code-ink);font:400 .9rem/1.5 var(--f-mono);padding:12px 14px;border-radius:8px;overflow-x:auto;margin:0;white-space:pre}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;border:1.5px solid var(--line);background:var(--surface);border-radius:8px;padding:11px 14px}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt .k{font:500 .8rem var(--f-mono);border:1px solid var(--line);border-radius:4px;padding:0 6px;color:var(--muted);flex:none;margin-top:2px}
+.opt.right{border-color:var(--ok);background:var(--ok-soft)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.opt:disabled{cursor:default}
+.mono{font-family:var(--f-mono)}
+input.ans,textarea.ans{width:100%;font:inherit;border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg);color:var(--ink)}
+input.ans.sql,textarea.ans{font-family:var(--f-mono);font-size:.92rem}
+textarea.ans{min-height:130px;resize:vertical}
+.fb{border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.fb.ok{background:var(--ok-soft);border-left:4px solid var(--ok)}
+.fb.bad{background:var(--bad-soft);border-left:4px solid var(--bad)}
+.fb.info{background:var(--key-soft);border-left:4px solid var(--key)}
+.fb b{font-family:var(--f-display)}
+.scheme{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+/* flashcard */
+.card{perspective:1200px;min-height:240px;cursor:pointer}
+.card-in{position:relative;width:100%;min-height:240px;transition:transform .45s;transform-style:preserve-3d}
+.card.flip .card-in{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;border:1.5px solid var(--line);border-radius:12px;padding:24px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:10px;background:var(--bg)}
+.face.back{transform:rotateY(180deg);background:var(--surface);border-color:var(--accent)}
+.face .term{font-family:var(--f-display);font-size:clamp(1.4rem,4vw,2rem);font-weight:800}
+.face .def{font-size:1.05rem;max-width:58ch}
+/* results */
+.score{font-family:var(--f-display);font-size:3rem;font-weight:800;line-height:1}
+.tbars{display:flex;flex-direction:column;gap:10px}
+.tbar{display:grid;grid-template-columns:minmax(0,1fr) 70px;gap:4px 12px;align-items:center}
+.tbar .bar{grid-column:1/-1}
+.miss{display:flex;flex-direction:column;gap:10px}
+.miss div{border-left:3px solid var(--bad);padding:4px 0 4px 12px}
+.marks{display:flex;gap:6px;flex-wrap:wrap}
+.marks button{min-width:44px}
+.hint{font:400 .78rem var(--f-mono);color:var(--muted)}
+footer{font-size:.8rem;color:var(--muted)}
+footer a{color:var(--accent)}
+@media (prefers-reduced-motion:reduce){.card-in,.progress i{transition:none}}
+</style>
+
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+/* ===================== CONTENT ===================== */
+const T = [
+{id:"rel", name:"Relational databases", lo:"11.4.1.1 · 11.4.1.2",
+ cards:[
+  ["Database","An organised collection of related data."],
+  ["Relational database","Data is stored in tables of rows and columns; related tables are linked by matching key values (PK ↔ FK)."],
+  ["DBMS","Database Management System: software that creates and manages databases, e.g. MySQL, MariaDB. phpMyAdmin is a web interface for it."],
+  ["Table","A named collection of records about one kind of thing, organised in columns."],
+  ["Attribute (field, column)","A named characteristic stored for every record, e.g. FirstName."],
+  ["Record (row, tuple)","All the stored values about one single item, e.g. one student."],
+  ["Index","An extra data structure built from one or more attributes that helps the DBMS find (and sort) records faster. Needs storage and must be maintained; values may repeat."],
+  ["Purpose of a relational database","Store each fact once and refer to it by key: less redundancy, consistent data, data from several tables can be combined."]
+ ],
+ mcq:[
+  {q:"Which statement best describes a relational database?",o:["Data stored in tables of rows and columns, linked by matching key values","All data stored in one large table","Data stored as a plain text file","A spreadsheet that uses formulas"],a:0,e:"Relational = several tables linked by keys."},
+  {q:"A column of a table is also called…",o:["an attribute (field)","a record","a tuple","an index"],a:0,e:"Column = attribute = field. Row = record = tuple."},
+  {q:"A Students table shows 3 rows and 3 columns. How many records does it contain?",o:["3","9","6","1"],a:0,e:"Each row is one record."},
+  {q:"Which of these is a DBMS?",o:["MySQL","HTML","Apache","Python"],a:0,e:"MySQL / MariaDB are DBMSs. Apache is a web server."},
+  {q:"Which statement about an ordinary index is TRUE?",o:["It uses extra storage and must be maintained","It is the row number shown on the screen","It changes the primary key","All its values must be unique"],a:0,e:"An index speeds up searching but costs storage and maintenance; an ordinary index can contain repeated values."},
+  {q:"Enrolments.StudentID references Students.StudentID. Student 999 does not exist. What happens when you insert (999, 'C01', 'Member') into Enrolments?",o:["It is rejected: the foreign key must match an existing primary key","It is accepted and student 999 is created","It is accepted with StudentID set to NULL","The Students table is deleted"],a:0,e:"Referential integrity: a non-NULL foreign key must match a value that exists in the referenced key."},
+  {q:"Students: (101, Ayan, 11A), (104, Dana, 11B), (108, Ayan, 11A). Why can FirstName NOT be the primary key?",o:["Its values repeat, so it cannot identify a single student","It is text, and keys must be numbers","It is not the first column","Names can be NULL only in primary keys"],a:0,e:"A primary key must be unique for every record."},
+  {q:"Why store a club's name once in Clubs and refer to it by ClubID in Enrolments?",o:["To avoid redundant data, so a change is made in one place","To make the database bigger","Because names cannot be stored in two tables","So the Enrolments table needs no key"],a:0,e:"Less redundancy → fewer inconsistencies and update in one place."}
+ ],
+ short:[
+  {q:"A single row in a table is called a …",a:["record","row","tuple","a record"],e:"Record (row, tuple)."},
+  {q:"Abbreviation for the software used to create and manage databases.",a:["dbms","rdbms"],e:"DBMS: Database Management System."}
+ ],
+ written:[
+  {q:"Describe a relational database and give one benefit of using it.",m:3,s:["Data is stored in (several) tables made of rows (records) and columns (attributes)","Tables are linked using common fields: primary key ↔ foreign key","Benefit: less data redundancy / data updated in one place / better integrity / data can be combined in queries"]},
+  {q:"Explain the difference between a primary key and an index.",m:2,s:["Primary key uniquely identifies each record; cannot be NULL or repeated","Index is an extra structure that speeds up searching/sorting; values can repeat and it needs storage"]}
+ ]},
+
+{id:"keys", name:"Primary, foreign & composite keys", lo:"11.4.1.3",
+ cards:[
+  ["Primary key (PK)","A field (or group of fields) that uniquely identifies each record. Must be unique, never NULL, should rarely change, must be given when a record is inserted. One PK per table."],
+  ["Composite key","Two or more attributes that together uniquely identify a record, e.g. (StudentID, ClubID)."],
+  ["Foreign key (FK)","A field in one table that refers to the primary key of another table. Its values may repeat."],
+  ["Invented (surrogate) key","An artificial ID such as PlayerID, added when no natural attribute is unique."],
+  ["Key notation","Criminal(NINumber, Name, DateOfBirth, HomeTown): the PK is underlined and written first."],
+  ["Referential integrity","Every foreign key value must match an existing primary key value in the referenced table (or be NULL)."]
+ ],
+ mcq:[
+  {q:"Which of these is NOT a property of a primary key?",o:["It may be left empty (NULL)","It must be unique","It should rarely change","It must be given a value when a record is inserted"],a:0,e:"A primary key can never be NULL."},
+  {q:"House(Number, Road, Colour, Postcode). 5 London Road exists in two towns. Which is the best composite key?",o:["Number + Postcode","Number + Road","Colour + Road","Number only"],a:0,e:"Number + Road can repeat across towns; a postcode narrows it down to one street area."},
+  {q:"Player(Name, Position, Number, Injured, Team): no attribute is unique. What is the best solution?",o:["Add an invented key such as PlayerID","Use Name as the key","Use Team as the key","Leave the table without a key"],a:0,e:"Add a surrogate key, usually INT AUTO_INCREMENT."},
+  {q:"In Enrolments(StudentID, ClubID, Role), StudentID points to the Students table. On its own, StudentID in Enrolments is a…",o:["foreign key","primary key","index","data dictionary"],a:0,e:"It references another table's PK. Together with ClubID it also forms the composite PK."},
+  {q:"How many PRIMARY KEY constraints can one table have?",o:["Exactly one (it may contain several fields)","Unlimited","Two: one primary, one secondary","None if there is a foreign key"],a:0,e:"One PK per table, but it can be composite."},
+  {q:"Can the values of a foreign key repeat inside its table?",o:["Yes, many records can refer to the same primary key","No, foreign keys must be unique","Only if they are NULL","Only in 1:1 relationships"],a:0,e:"E.g. many enrolments can belong to the same student."},
+  {q:"Enrolments has composite PK (StudentID, ClubID) and already contains (101, C01). You insert (101, C01, 'Captain'). Result?",o:["Rejected: duplicate primary key value","Accepted, because Role is different","Accepted, the old row is replaced","Rejected, because 101 is a foreign key"],a:0,e:"The combination (101, C01) already exists, so it is not unique."},
+  {q:"Criminal(NINumber, Name, DateOfBirth, NumberOfScars, HomeTown). Which field is the best primary key?",o:["NINumber","Name","DateOfBirth","HomeTown"],a:0,e:"Only the National Insurance number is unique for each person."}
+ ],
+ short:[
+  {q:"A key made of two or more attributes is called a … key.",a:["composite","composite key","compound","compound key"],e:"Composite key."},
+  {q:"A field that links to the primary key of another table is a …",a:["foreign key","fk","foreign"],e:"Foreign key."}
+ ],
+ written:[
+  {q:"Explain the difference between a primary key, a foreign key and a composite key.",m:3,s:["Primary key: field(s) that uniquely identify each record in a table; unique, not NULL","Foreign key: field in one table that references the primary key of another table to link them; may repeat","Composite key: a key made of two or more fields that only together are unique"]},
+  {q:"Explain why StudentID alone cannot be the primary key of Enrolments(StudentID, ClubID, Role).",m:2,s:["A student can join many clubs, so the same StudentID appears in several records (not unique)","The combination StudentID + ClubID is unique, so a composite key is needed"]}
+ ]},
+
+{id:"types", name:"Data types", lo:"11.4.1.4",
+ cards:[
+  ["INT","Whole number, about −2 147 483 648 to 2 147 483 647. e.g. 23, −5"],
+  ["DECIMAL","Fixed-point number with exact decimals, e.g. prices 4.50"],
+  ["FLOAT / DOUBLE","Floating-point (approximate) real numbers"],
+  ["VARCHAR(size)","Text string of up to 'size' characters (0–65 535). Used for names, phone numbers, IIN"],
+  ["BOOLEAN","True / False. In MySQL 0 = false, non-zero = true"],
+  ["DATE","Format YYYY-MM-DD, range '1000-01-01' to '9999-12-31'"],
+  ["BLOB","Binary Large Object, up to 65 535 bytes: images, files"],
+  ["INT AUTO_INCREMENT","Integer that increases automatically 1, 2, 3… Usually used for a primary key"]
+ ],
+ mcq:[
+  {q:"Best data type for a phone number such as \"+7 777 777 77 77\"?",o:["VARCHAR","INT","DECIMAL","BOOLEAN"],a:0,e:"It contains + and spaces, may start with 0 and is never used in arithmetic."},
+  {q:"What is the format of the DATE type in MySQL?",o:["YYYY-MM-DD","DD.MM.YYYY","MM/DD/YYYY","DD-MM-YY"],a:0,e:"e.g. '2024-11-04'."},
+  {q:"Best data type for a product price such as 4.50?",o:["DECIMAL","INT","VARCHAR","BLOB"],a:0,e:"DECIMAL stores exact decimal values, good for money."},
+  {q:"Best data type to store a student's photo?",o:["BLOB","VARCHAR","DATE","BOOLEAN"],a:0,e:"Binary data → BLOB."},
+  {q:"Best data type for \"Has the student paid? (yes/no)\"?",o:["BOOLEAN","VARCHAR(3)","INT","DATE"],a:0,e:"Only two possible values."},
+  {q:"INT AUTO_INCREMENT is usually used for…",o:["primary key ID fields","storing prices","storing dates","storing images"],a:0,e:"It generates unique IDs automatically."},
+  {q:"In a MySQL BOOLEAN field the value 0 means…",o:["false","true","NULL","error"],a:0,e:"Zero = false, any non-zero = true."},
+  {q:"Best data type for a 12-digit IIN such as 050210350464?",o:["VARCHAR(12)","INT","FLOAT","BOOLEAN"],a:0,e:"Leading zero must be kept; no calculations; 12 digits is also beyond INT's range."}
+ ],
+ short:[
+  {q:"Data type for a whole number (MySQL keyword).",a:["int","integer"],e:"INT."},
+  {q:"Data type for binary data such as images (MySQL keyword).",a:["blob"],e:"BLOB."}
+ ],
+ written:[
+  {q:"Choose a suitable data type for each field: StudentID, Surname, DateOfBirth, AverageMark (e.g. 87.5), IsBoarder. Justify one of your choices.",m:3,s:["StudentID INT AUTO_INCREMENT; Surname VARCHAR(25)","DateOfBirth DATE; AverageMark DECIMAL/FLOAT; IsBoarder BOOLEAN (2 marks for all 5 correct, 1 for 3–4)","Justification, e.g. IsBoarder has only two values (yes/no) so BOOLEAN uses least storage"]}
+ ]},
+
+{id:"dict", name:"Data dictionary", lo:"11.4.1.5 · 11.4.1.6",
+ cards:[
+  ["Data dictionary","A collection of details that describes the content, layout and organisation of a database, including relationships between its components (data about data = metadata)."],
+  ["What it describes","Contents · format · structure of the database · relationships between entities."],
+  ["Columns of a data dictionary","Field name · data type · field length · validation · description · example value (and key: PK/FK)."],
+  ["Who uses it","Mainly database administrators and developers, not ordinary users."],
+  ["When is it made in a project","At the design stage, to decide what each table contains."],
+  ["Why use it","Consistent data handling, data integrity, controlling access and changes, documentation for developers."]
+ ],
+ mcq:[
+  {q:"A data dictionary is…",o:["metadata describing the contents, format, structure and relationships of a database","a list of word meanings for users","a backup copy of all records","the largest table in the database"],a:0,e:"Data about data."},
+  {q:"Who mainly uses the data dictionary?",o:["Database administrators and developers","Every customer of the system","Only the school director","Search engines"],a:0,e:"Ordinary users do not interact with it."},
+  {q:"Which item is NOT normally recorded in a data dictionary?",o:["The actual values of every record","Field name","Data type","Validation rule"],a:0,e:"It only gives one example value, not all the data."},
+  {q:"Data dictionary: student_age, INT. Which validation is most suitable for a school student?",o:["Range check: >= 12 AND <= 19","Length check: <= 25 characters","Character check: contains @","Format check: YYYY-MM-DD"],a:0,e:"Age is a number with sensible limits → range check."},
+  {q:"student_firstname is VARCHAR(25). Which validation fits?",o:["Length check: up to 25 characters","Range check: 12–19","Check digit","Type check: BOOLEAN"],a:0,e:"Matches the field length."},
+  {q:"At which project (SDLC) stage is the data dictionary created?",o:["Design","Testing","Maintenance","Evaluation"],a:0,e:"It is part of database design, together with the ERD."}
+ ],
+ short:[
+  {q:"\"Data about data\" is called …",a:["metadata","meta data","meta-data"],e:"Metadata."}
+ ],
+ written:[
+  {q:"Explain the purpose of a data dictionary.",m:2,s:["It describes the database: field names, data types, lengths, validation, relationships (metadata)","Ensures data is handled consistently / keeps integrity / helps developers build and maintain the database / controls access"]},
+  {q:"Table Results(EventID, Year, EventName, Winner, TimeOfDistance). Example row: GA100, 2018, Girls Under 14 100m, Tanya Gordon, 16.1. Write data dictionary entries for EventID and TimeOfDistance.",m:4,s:["EventID: VARCHAR(5) (or similar), primary key","EventID validation: presence check / format check LLNNN / length = 5; example GA100","TimeOfDistance: DECIMAL / FLOAT","TimeOfDistance validation: range check, e.g. > 0 and < 300 seconds; description 'winning time in seconds'; example 16.1"]}
+ ]},
+
+{id:"valid", name:"Validation & verification", lo:"11.5.4.2 · 11.5.4.3",
+ cards:[
+  ["Validation","An automatic check by the computer that entered data is reasonable and meets set rules. It cannot tell if data is actually correct."],
+  ["Verification","A check that entered data exactly matches the original source data."],
+  ["Range check","Value lies between limits, e.g. hours worked > 0 and < 50."],
+  ["Length check","Correct number of characters, e.g. password at least 8 characters."],
+  ["Presence check","A field is not left blank, e.g. key field."],
+  ["Format check","Data follows a pattern, e.g. KZ motorbike number NN NN LL, date DD/MM/YYYY."],
+  ["Type check","Data is the correct type, e.g. integer, real."],
+  ["Lookup check","Value is compared with a list of allowed values, e.g. days of the week."],
+  ["Character check","Field must contain a certain character, e.g. email contains @."],
+  ["Check digit","Extra digit calculated from the other digits (e.g. Luhn algorithm for bank cards, barcodes). Recalculated on entry; mismatch = error."],
+  ["Double entry","Verification: data typed twice and compared (e.g. new password). Slow; same mistake can be made twice."],
+  ["Visual check (proofreading)","Verification: compare screen with original document. Eyes tire, errors missed."]
+ ],
+ mcq:[
+  {q:"An email address must contain \"@\". Which validation check is this?",o:["Character check","Range check","Presence check","Length check"],a:0,e:"A specific character must be present."},
+  {q:"Hours worked must be more than 0 and less than 50. Which check?",o:["Range check","Format check","Lookup check","Type check"],a:0,e:"Upper and lower limits → range."},
+  {q:"The key field cannot be left blank. Which check?",o:["Presence check","Length check","Check digit","Character check"],a:0,e:"Presence = something must be entered."},
+  {q:"A password must be at least 8 characters long. Which check?",o:["Length check","Range check","Format check","Lookup check"],a:0,e:"Number of characters → length."},
+  {q:"A Kazakhstan motorbike number must follow the pattern NN NN LL. Which check?",o:["Format check","Range check","Presence check","Spell check"],a:0,e:"A fixed pattern of digits/letters → format."},
+  {q:"The last digit of a barcode is calculated from the other digits. This is a…",o:["check digit","double entry","lookup check","length check"],a:0,e:"Check digit, e.g. Luhn algorithm on credit cards."},
+  {q:"Day of week must be one of Mon, Tue, … Sun. Which check?",o:["Lookup check","Range check","Type check","Length check"],a:0,e:"Compared with a list of allowed values."},
+  {q:"A website asks you to type your new password twice. This is…",o:["verification by double entry","validation by range check","a check digit","a presence check"],a:0,e:"Comparing two entries = verification."},
+  {q:"Which is the correct difference?",o:["Validation checks data meets rules; verification checks data matches the source","Validation is done by people; verification by computer","Validation checks data matches the source; verification checks rules","They are the same thing"],a:0,e:"Validation = reasonable / allowed. Verification = same as original."},
+  {q:"A student's age is 15 but 16 was typed. Range check is 12–19. What happens?",o:["Validation accepts it: the value is allowed but wrong","Validation rejects it","The check digit catches it","The DBMS deletes the record"],a:0,e:"Validation cannot detect valid-but-wrong data; verification is needed."}
+ ],
+ short:[
+  {q:"Name of the extra digit at the end of a code, calculated from the other digits.",a:["check digit","checkdigit","check-digit"],e:"Check digit."},
+  {q:"Verification method in which data is typed twice and the two are compared.",a:["double entry","double-entry","double data entry"],e:"Double entry."}
+ ],
+ written:[
+  {q:"Explain what is meant by data validation.",m:3,s:["Data is checked by the computer / software","at the time of entry","to make sure it is reasonable / within limits / follows the rules"]},
+  {q:"Explain how a check digit reduces data-entry errors.",m:3,s:["The check digit is calculated from the other digits (algorithm, e.g. Luhn) and attached to the code","When the code is entered, the check digit is recalculated from the entered digits","If the calculated and entered check digits differ, an error is reported / the data is rejected"]},
+  {q:"A sign-up form asks for an email and password. Give one validation and one verification method for it.",m:2,s:["Validation: password at least 8 characters / must contain upper & lower case and digits / email contains @ and a dot","Verification: type email or password twice (double entry) / code sent to email / two-factor by phone / proofreading"]}
+ ]},
+
+{id:"erd", name:"Entity-Relationship Diagrams", lo:"11.2.2.2 · 11.4.1.7 · 11.4.1.8",
+ cards:[
+  ["ERD","Entity-Relationship Diagram: shows the entities of a system and how they are related."],
+  ["Entity","A person, object or concept about which data is stored, e.g. Student. Drawn as a named rectangle; becomes a table."],
+  ["Relationship","An association between entities, described by a verb (Students attend Workshops). Drawn as a line."],
+  ["One-to-one (1:1)","Each A has one B and each B belongs to one A. e.g. Student – current club card."],
+  ["One-to-many (1:M)","One A has many B, each B has one A. e.g. Mentor leads Workshops. FK goes into the 'many' table."],
+  ["Many-to-many (M:N)","One A has many B and one B has many A. e.g. Students attend Workshops."],
+  ["Crow's foot notation","Single bar = one; three-pronged foot = many. The mark next to an entity counts that entity."],
+  ["Resolving M:N","Create a link (junction) table with a composite key made of the two foreign keys, e.g. Enrolments(StudentID, WorkshopID)."]
+ ],
+ mcq:[
+  {q:"One student attends many workshops; one workshop has many students. Relationship?",o:["Many-to-many (M:N)","One-to-many (1:M)","One-to-one (1:1)","No relationship"],a:0,e:"Many in both directions."},
+  {q:"A mentor leads many workshops; each workshop has exactly one mentor. Relationship Mentor–Workshop?",o:["One-to-many (1:M)","Many-to-many (M:N)","One-to-one (1:1)","Many-to-one from Mentor"],a:0,e:"One mentor → many workshops."},
+  {q:"Each student has one current club card; each card belongs to one student. Relationship?",o:["One-to-one (1:1)","One-to-many (1:M)","Many-to-many (M:N)","Zero-to-many"],a:0,e:"One in both directions."},
+  {q:"In crow's foot notation, a three-pronged foot means…",o:["many","one","zero","optional"],a:0,e:"Bar = one, crow's foot = many."},
+  {q:"How is an entity drawn on an ERD?",o:["As a named rectangle","As a diamond","As an arrow","As a circle with a number"],a:0,e:"Rectangle; the relationship is a line."},
+  {q:"How is a many-to-many relationship implemented in a relational database?",o:["With a link table containing the foreign keys of both tables","By putting the same table twice","By joining both tables into one big table","It cannot be implemented"],a:0,e:"e.g. Enrolments(StudentID, WorkshopID) between Students and Workshops."},
+  {q:"Mentor 1:M Workshop. Where is the foreign key placed?",o:["In Workshop (MentorID)","In Mentor (WorkshopID)","In both tables","In neither table"],a:0,e:"The FK always goes on the 'many' side."},
+  {q:"If the school keeps the history of all club cards a student ever had, Student–ClubCard becomes…",o:["1:M","1:1","M:N","0:0"],a:0,e:"One student, many cards over time; each card one student."},
+  {q:"A Shanyrak team includes many students; each student belongs to one team. Relationship Team–Student?",o:["1:M","M:N","1:1","M:1 from Team"],a:0,e:"One team → many students."}
+ ],
+ short:[
+  {q:"One author can write many books and one book can have many authors. Relationship type?",a:["many-to-many","many to many","m:n","m:m","n:m","mn"],e:"Many-to-many (M:N)."}
+ ],
+ written:[
+  {q:"A school stores data about Teachers, Classes and Students. Each class has one class teacher who leads one class. Each class has many students; each student is in one class. Describe the ERD: entities, relationships and their types.",m:4,s:["Entities: Teacher, Class, Student (rectangles)","Teacher – Class: one-to-one (1:1)","Class – Student: one-to-many (1:M), crow's foot next to Student","Foreign keys: e.g. ClassID in Student, TeacherID in Class"]},
+  {q:"Explain how a many-to-many relationship between Students and Workshops is resolved in a database.",m:2,s:["Create a new link table, e.g. Attendance / Enrolment","It contains StudentID and WorkshopID as foreign keys (together the composite primary key), giving two 1:M relationships"]}
+ ]},
+
+{id:"norm", name:"Normalisation (1NF–3NF)", lo:"11.4.1.9 · 11.4.1.10 · 11.4.1.11",
+ cards:[
+  ["Normalisation","Organising a database into tables to reduce data redundancy and improve data integrity, preventing insert, update and delete anomalies."],
+  ["Atomic data","A data item that cannot be broken down further (one value per field)."],
+  ["Flat file","A single-table database with no relationships."],
+  ["Anomalies","Insert: can't add data without other data. Update: change must be made in many rows. Delete: removing a row loses other facts."],
+  ["1NF","All data atomic · no repeating groups (Subject1, Subject2…) · unique attribute names · no duplicate records · table has a primary key."],
+  ["2NF","In 1NF + no partial dependency: every non-key attribute depends on the WHOLE (composite) primary key. Split into tables linked by foreign keys."],
+  ["3NF","In 2NF + no transitive dependency: non-key attributes depend only on the primary key, not on another non-key attribute."],
+  ["Partial dependency","A non-key attribute depends on only part of a composite key, e.g. StudentName depends on StudentID only in (StudentID, CourseID)."],
+  ["Transitive dependency","A non-key attribute depends on another non-key attribute, e.g. ClassTeacher depends on Class, not on StudentID."],
+  ["Benefits of normalisation","No redundant data → less storage; faster searches; better integrity; no conflicting copies; one change applies everywhere."]
+ ],
+ mcq:[
+  {q:"What is the main purpose of normalisation?",o:["Reduce data redundancy and improve data integrity","Make the database load faster on the internet","Add more copies of data for safety","Encrypt the data"],a:0,e:"Also removes insert/update/delete anomalies."},
+  {q:"A field Subjects contains \"Maths, Physics, CS\". Which rule is broken?",o:["1NF – data is not atomic","2NF – partial dependency","3NF – transitive dependency","No rule is broken"],a:0,e:"Several values in one field."},
+  {q:"A table has fields Subject1, Subject2, Subject3. This is…",o:["a repeating group, not allowed in 1NF","correct 3NF design","a composite key","a foreign key"],a:0,e:"Same characteristic repeated in several columns."},
+  {q:"Enrolment(StudentID, CourseID, StudentName, Grade), PK = (StudentID, CourseID). StudentName depends only on StudentID. This breaks…",o:["2NF (partial dependency)","1NF (non-atomic)","3NF (transitive dependency)","Referential integrity"],a:0,e:"It depends on only part of the composite key."},
+  {q:"Student(StudentID, Name, ClassCode, ClassTeacher). ClassTeacher depends on ClassCode. This breaks…",o:["3NF (transitive dependency)","1NF (non-atomic)","2NF (partial dependency)","Nothing"],a:0,e:"Non-key → non-key dependency. Move ClassTeacher to a Class table."},
+  {q:"A table in 1NF whose primary key is a single field is automatically in…",o:["2NF","3NF","No normal form","BCNF"],a:0,e:"Partial dependency needs a composite key."},
+  {q:"A teacher's phone number is stored in 40 rows. It changes and one row is missed. This is an…",o:["update anomaly","insert anomaly","delete anomaly","index error"],a:0,e:"Inconsistent copies after an update."},
+  {q:"Deleting the last student of a course also deletes the course name. This is a…",o:["delete anomaly","insert anomaly","update anomaly","validation error"],a:0,e:"Facts about another entity are lost."},
+  {q:"Which is a possible disadvantage of a highly normalised database?",o:["Queries need to join more tables","More redundant data","More update anomalies","Data is less consistent"],a:0,e:"More tables → more complex queries."}
+ ],
+ short:[
+  {q:"A data item that cannot be broken down any further is called …",a:["atomic","atomic data"],e:"Atomic."},
+  {q:"A single-table database with no relationships is a … file.",a:["flat","flat file","flat-file"],e:"Flat file."}
+ ],
+ written:[
+  {q:"State the rules for a table to be in 1NF, 2NF and 3NF.",m:3,s:["1NF: atomic values, no repeating groups, has a primary key, no duplicate records","2NF: in 1NF and no partial dependencies (non-key attributes depend on the whole PK)","3NF: in 2NF and no transitive dependencies (non-key attributes depend only on the PK)"]},
+  {q:"Normalise to 3NF: Loan(LoanID, MemberID, MemberName, MemberPhone, BookID, BookTitle, Author, LoanDate).",m:4,s:["Member(MemberID, MemberName, MemberPhone)","Book(BookID, BookTitle, Author)","Loan(LoanID, MemberID, BookID, LoanDate)","MemberID and BookID in Loan are foreign keys; primary keys identified (underlined)"]},
+  {q:"Explain two benefits of normalising a database.",m:2,s:["Less redundant data → less storage / no conflicting copies","Better integrity: a change is made in one place only / faster searching"]}
+ ]},
+
+{id:"ddl", name:"SQL: DDL", lo:"11.4.2.1 · 11.4.2.2",
+ cards:[
+  ["SQL","Structured Query Language: the standard language for accessing and manipulating databases."],
+  ["DDL","Data Definition Language: defines the STRUCTURE of a database. Commands: CREATE, ALTER, DROP. Can also create users and grant rights."],
+  ["DML","Data Manipulation Language: works with the DATA. Commands: SELECT, INSERT, UPDATE, DELETE."],
+  ["CREATE DATABASE","CREATE DATABASE projectDB;"],
+  ["CREATE TABLE","CREATE TABLE users (userID INT AUTO_INCREMENT, surname VARCHAR(25), PRIMARY KEY (userID));"],
+  ["FOREIGN KEY","FOREIGN KEY (userID) REFERENCES users(userID)"],
+  ["ALTER TABLE","ALTER TABLE users ADD login VARCHAR(25);\nALTER TABLE users DROP COLUMN address;"],
+  ["DROP","DROP TABLE users; deletes the table (structure + data).\nDROP DATABASE projectDB; deletes the whole database."]
+ ],
+ mcq:[
+  {q:"Which command belongs to DDL?",o:["CREATE","SELECT","INSERT","UPDATE"],a:0,e:"DDL = CREATE, ALTER, DROP."},
+  {q:"Which command belongs to DML?",o:["UPDATE","ALTER","DROP","CREATE"],a:0,e:"DML = SELECT, INSERT, UPDATE, DELETE."},
+  {q:"What is the difference between DDL and DML?",o:["DDL defines the database structure; DML manipulates the data inside it","DDL deletes data; DML creates tables","DDL is only for MySQL; DML is for all databases","There is no difference"],a:0,e:"Structure vs data."},
+  {q:"Which statement adds a column login to table users?",o:["ALTER TABLE users ADD login VARCHAR(25);","UPDATE users ADD login VARCHAR(25);","INSERT INTO users login VARCHAR(25);","CREATE COLUMN login IN users;"],a:0,e:"Changing structure → ALTER TABLE … ADD."},
+  {q:"Which statement removes the column address from users?",o:["ALTER TABLE users DROP COLUMN address;","DELETE address FROM users;","DROP address;","UPDATE users DELETE address;"],a:0,e:"ALTER TABLE … DROP COLUMN."},
+  {q:"Which line correctly defines a foreign key inside CREATE TABLE points(...)?",o:["FOREIGN KEY (userID) REFERENCES users(userID)","FOREIGN KEY users(userID)","REFERENCES KEY (userID) users","PRIMARY KEY (userID) FROM users"],a:0,e:"FOREIGN KEY (field) REFERENCES table(pk)."},
+  {q:"What is the difference between DELETE FROM results; and DROP TABLE results;?",o:["DELETE removes all rows but keeps the table; DROP removes the table itself","They do exactly the same","DROP removes rows only; DELETE removes the table","DELETE is DDL and DROP is DML"],a:0,e:"DELETE = DML (data), DROP = DDL (structure)."},
+  {q:"Which rule about PRIMARY KEY in CREATE TABLE is correct?",o:["Values must be unique and NOT NULL; one PK per table","A table can have several PRIMARY KEY constraints","PK values may be NULL","PK must always be VARCHAR"],a:0,e:"One PK, possibly several fields."}
+ ],
+ short:[
+  {q:"Write the SQL statement to create a database called schoolDB.",sql:1,a:["create database schooldb"],e:"CREATE DATABASE schoolDB;"},
+  {q:"Write the SQL statement to add a column email VARCHAR(50) to table students.",sql:1,a:["alter table students add email varchar(50)","alter table students add column email varchar(50)"],e:"ALTER TABLE students ADD email VARCHAR(50);"},
+  {q:"Write the SQL statement to delete the table results completely.",sql:1,a:["drop table results"],e:"DROP TABLE results;"}
+ ],
+ written:[
+  {q:"Write a CREATE TABLE statement for Students: studentID (auto-increment primary key), surname (up to 25 characters), birthdate (date), classID (integer, foreign key to Classes.classID).",m:4,s:["CREATE TABLE Students ( … ); correct structure","studentID INT AUTO_INCREMENT, surname VARCHAR(25), birthdate DATE, classID INT","PRIMARY KEY (studentID)","FOREIGN KEY (classID) REFERENCES Classes(classID)"]},
+  {q:"Compare DDL and DML. Give one example command of each.",m:2,s:["DDL defines / changes the structure of the database (tables, fields), e.g. CREATE / ALTER / DROP","DML adds, changes, deletes or retrieves the data, e.g. SELECT / INSERT / UPDATE / DELETE"]}
+ ]},
+
+{id:"dml", name:"SQL: DML & SELECT", lo:"11.4.2.3 · 11.4.2.4 · 11.4.2.5",
+ cards:[
+  ["SELECT","SELECT surname, firstname FROM users WHERE userID = 5;"],
+  ["ORDER BY","After FROM / WHERE. ASC (default) or DESC.\nORDER BY score DESC, student_id ASC"],
+  ["INSERT","INSERT INTO users (surname, firstname, age) VALUES ('Aliyev', 'Ruslan', 15);"],
+  ["UPDATE","UPDATE users SET surname = 'Makeev' WHERE userID = 67;\nWithout WHERE every row changes!"],
+  ["DELETE","DELETE FROM users WHERE iin = '950210350464';\nWithout WHERE every row is deleted!"],
+  ["LIKE wildcards","% = any number of characters (also none)\n_ = exactly one character"],
+  ["WHERE operators","= , <> (or !=), >, <, >=, <=, AND, OR, NOT, BETWEEN a AND b (inclusive), IN (…), IS NULL"],
+  ["SELECT from several tables","List all tables in FROM, prefix fields with table names, and join with FK = PK in WHERE:\nWHERE Dentist.dentistID = Appointments.dentistID"]
+ ],
+ mcq:[
+  {q:"Which clause sorts the results of a query?",o:["ORDER BY","SORT","GROUP","WHERE"],a:0,e:"ORDER BY column ASC|DESC."},
+  {q:"What is the default sort order of ORDER BY?",o:["ASC (ascending)","DESC (descending)","Random","The order of insertion"],a:0,e:"Write DESC for highest first."},
+  {q:"WHERE surname LIKE 'A%' returns surnames that…",o:["start with A","end with A","contain exactly 2 letters","are exactly 'A%'"],a:0,e:"% = any characters after A."},
+  {q:"WHERE name LIKE '_a%' returns names whose…",o:["second letter is a","first letter is a","last letter is a","length is 2"],a:0,e:"_ = exactly one character, then a."},
+  {q:"Does score BETWEEN 74 AND 88 include 74 and 88?",o:["Yes, BETWEEN is inclusive","No, both are excluded","Only 74","Only 88"],a:0,e:"Same as score >= 74 AND score <= 88."},
+  {q:"What happens when this runs?",code:"UPDATE users SET age = 16;",o:["Every user's age becomes 16","Only the first user changes","Nothing, WHERE is required","A new user with age 16 is added"],a:0,e:"No WHERE → all rows are updated."},
+  {q:"Which INSERT statement is correct?",o:["INSERT INTO users (surname, age) VALUES ('Aliyev', 15);","INSERT users VALUES surname='Aliyev';","ADD INTO users (surname, age) ('Aliyev', 15);","INSERT INTO users SET ('Aliyev', 15);"],a:0,e:"Values match the order of the listed columns."},
+  {q:"How do you find records where email is empty (no value)?",o:["WHERE email IS NULL","WHERE email = NULL","WHERE email == ''","WHERE NULL(email)"],a:0,e:"NULL is tested with IS NULL / IS NOT NULL."},
+  {q:"Which symbol means \"not equal\" in standard SQL?",o:["<>","=!","><","=="],a:0,e:"MySQL also accepts !=."},
+  {q:"Table results:\nWhich student_id values does the query return, in order?",code:"student_id | workshop_id | score\n         1 |           7 |    88\n         2 |           7 |    74\n         3 |           5 |    91\n         4 |           7 |    60\n\nSELECT student_id FROM results\nWHERE workshop_id = 7 AND score >= 74\nORDER BY score DESC;",o:["1, 2","3, 1, 2","2, 1","1, 2, 4"],a:0,e:"Workshop 7 with score ≥ 74: student 1 (88) and 2 (74); highest first."},
+  {q:"When selecting from Dentist, Patient and Appointments, what must the WHERE clause contain to combine rows correctly?",o:["Conditions matching foreign keys to primary keys, e.g. Dentist.dentistID = Appointments.dentistID","Nothing, FROM joins them automatically","ORDER BY on every key","The word JOIN ALL"],a:0,e:"Without FK = PK conditions every row is combined with every other row."}
+ ],
+ short:[
+  {q:"Write a query to show surname and firstname of all users (table users).",sql:1,a:["select surname,firstname from users"],e:"SELECT surname, firstname FROM users;"},
+  {q:"Show all columns from results where score is greater than 80, highest score first.",sql:1,a:["select * from results where score>80 order by score desc"],e:"SELECT * FROM results WHERE score > 80 ORDER BY score DESC;"},
+  {q:"Delete the user whose userID is 5 (table users).",sql:1,a:["delete from users where userid=5"],e:"DELETE FROM users WHERE userID = 5;"},
+  {q:"In table results, change score to 90 for student_id 12.",sql:1,a:["update results set score=90 where student_id=12"],e:"UPDATE results SET score = 90 WHERE student_id = 12;"},
+  {q:"Add a user with surname 'Bekov' and age 17 to table users (columns surname, age).",sql:1,a:["insert into users(surname,age) values('bekov',17)","insert into users(surname,age) values ('bekov',17)"],e:"INSERT INTO users (surname, age) VALUES ('Bekov', 17);"}
+ ],
+ written:[
+  {q:"Tables: Dentist(dentistID, dentist_surname), Patient(patientID, patient_surname, patient_firstname), Appointments(appID, dentistID, patientID, date, room). Write a query showing the dentist surname, patient surname and date of all appointments in room 204.",m:4,s:["SELECT Dentist.dentist_surname, Patient.patient_surname, Appointments.date","FROM Dentist, Patient, Appointments","WHERE Appointments.room = 204","AND Dentist.dentistID = Appointments.dentistID AND Patient.patientID = Appointments.patientID"]},
+  {q:"Explain what this query does:\nSELECT name, score FROM results WHERE class = '11A' AND score BETWEEN 50 AND 100 ORDER BY score DESC;",m:3,s:["Shows the name and score columns from table results","Only for students of class 11A with a score from 50 to 100 inclusive","Sorted from highest to lowest score"]}
+ ]}
+];
+
+/* ===================== STATE ===================== */
+const KEY="sau112a-v1";
+let store={sel:T.map(t=>t.id),res:{},flash:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)store=Object.assign(store,s);}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}}
+const app=document.getElementById("app");
+let session=null;
+
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
+const topic=id=>T.find(t=>t.id===id);
+
+function objectives(t){
+  return t.mcq.map((m,i)=>({...m,type:"mcq",id:t.id+"-m"+i,tid:t.id}))
+   .concat(t.short.map((s,i)=>({...s,type:"short",id:t.id+"-s"+i,tid:t.id})));
+}
+function mastery(t){const qs=objectives(t);const c=qs.filter(q=>store.res[q.id]===1).length;return {c,n:qs.length,p:c/qs.length};}
+
+/* ===================== HOME ===================== */
+function home(){
+  session=null;app.innerHTML="";
+  const all=T.reduce((a,t)=>{const m=mastery(t);a.c+=m.c;a.n+=m.n;return a;},{c:0,n:0});
+  const h=el("header","top");
+  const l=el("div");l.append(el("div","eyebrow","Grade 11 · NIS 2.0 · Term 2 · Unit 11.2A"),el("h1",null,"Information Systems SAU Trainer"));
+  const r=el("div","overall");r.append(el("b",null,Math.round(all.c/all.n*100)+"%"),document.createTextNode(all.c+" / "+all.n+" questions mastered"));
+  h.append(l,r);app.append(h);
+
+  const sel=store.sel.filter(id=>topic(id));
+  const modes=el("div","modes");
+  const mk=(title,sub,fn,cls)=>{const b=el("button","mode"+(cls?" "+cls:""));b.append(el("strong",null,title),el("span",null,sub));b.onclick=fn;return b;};
+  const nq=sel.reduce((a,id)=>a+objectives(topic(id)).length,0);
+  const nc=sel.reduce((a,id)=>a+topic(id).cards.length,0);
+  const nw=sel.reduce((a,id)=>a+topic(id).written.length,0);
+  modes.append(
+    mk("Flashcards",nc+" terms from selected topics",()=>startFlash()),
+    mk("Practice quiz",nq+" questions with explanations",()=>startQuiz(false)),
+    mk("Written answers",nw+" exam questions with mark schemes",()=>startWritten()),
+    mk("Mock SAU","20 mixed questions from all 9 topics",()=>startQuiz(true),"exam")
+  );
+  if(!sel.length)[...modes.children].slice(0,3).forEach(b=>b.disabled=true);
+  app.append(modes);
+
+  const sh=el("div","schema-head");
+  sh.append(el("h2",null,"Topics"));
+  const row=el("div","row");
+  const all1=el("button","btn ghost","Select all");all1.onclick=()=>{store.sel=T.map(t=>t.id);save();home();};
+  const none=el("button","btn ghost","Clear");none.onclick=()=>{store.sel=[];save();home();};
+  row.append(all1,none);sh.append(row);app.append(sh);
+
+  const g=el("div","topics");
+  T.forEach((t,i)=>{
+    const on=sel.includes(t.id);const m=mastery(t);
+    const c=el("label","topic"+(on?"":" off"));
+    const th=el("div","th");const cb=el("input");cb.type="checkbox";cb.checked=on;cb.id="t-"+t.id;
+    cb.onchange=()=>{store.sel=cb.checked?[...new Set([...store.sel,t.id])]:store.sel.filter(x=>x!==t.id);save();home();};
+    th.append(cb,el("span",null,"LO "+t.lo));
+    const tb=el("div","tb");tb.append(el("h3",null,(i+1)+". "+t.name));
+    const bar=el("div","bar"+(m.p===1?" k":""));const bi=el("i");bi.style.width=(m.p*100)+"%";bar.append(bi);
+    const meta=el("div","meta");meta.append(el("span",null,m.c+"/"+m.n+" mastered"),el("span",null,t.cards.length+" cards · "+t.written.length+" written"));
+    tb.append(bar,meta);c.append(th,tb);g.append(c);
+  });
+  app.append(g);
+  const f=el("footer");f.innerHTML='Content follows the <a href="https://www.bzfar.org/publ/computer_system_hardware/input_ouput_devices/grade_11_nis_programme_2_0/10-1-0-262" target="_blank" rel="noopener">bzfar.org Grade 11 NIS 2.0</a> lessons for Unit 11.2A. Progress is saved in this browser only.';
+  app.append(f);
+}
+
+function stageShell(label,idx,total){
+  app.innerHTML="";
+  const st=el("div","stage");
+  const top=el("div","stage-top");
+  const back=el("button","btn ghost","← Topics");back.onclick=home;
+  top.append(back,el("span","eyebrow",label+(total?" · "+(idx+1)+" / "+total:"")));
+  st.append(top);
+  if(total){const p=el("div","progress");const i=el("i");i.style.width=(idx/total*100)+"%";p.append(i);st.append(p);}
+  app.append(st);return st;
+}
+
+/* ===================== QUIZ ===================== */
+function startQuiz(mock){
+  let pool;
+  if(mock){
+    pool=[];const per=shuffle(T);
+    // at least 2 from each topic, then fill to 20
+    per.forEach(t=>pool.push(...shuffle(objectives(t)).slice(0,2)));
+    const rest=shuffle(T.flatMap(objectives).filter(q=>!pool.includes(q)));
+    pool=shuffle(pool.concat(rest.slice(0,20-pool.length)));
+  } else {
+    pool=shuffle(store.sel.map(topic).filter(Boolean).flatMap(objectives));
+    // unmastered first
+    pool.sort((a,b)=>(store.res[a.id]===1)-(store.res[b.id]===1));
+  }
+  session={kind:"quiz",mock,pool,i:0,log:[],t0:Date.now()};
+  renderQ();
+}
+const norm=s=>s.toLowerCase().replace(/[“”"`’]/g,"'").replace(/\s+/g," ").replace(/\s*([,=()<>*;])\s*/g,"$1").replace(/[;.\s]+$/,"").trim();
+
+function renderQ(){
+  const s=session;if(s.i>=s.pool.length)return results();
+  const q=s.pool[s.i];const t=topic(q.tid);
+  const st=stageShell(s.mock?"Mock SAU":"Practice quiz",s.i,s.pool.length);
+  const chip=el("span","chip",t.name);st.append(chip);
+  st.append(el("div","q",q.q));
+  if(q.code)st.append(el("pre","code",q.code));
+  const fbBox=el("div");const nav=el("div","row");
+  const next=el("button","btn primary",s.i+1<s.pool.length?"Next question →":"See results");next.hidden=true;
+  next.onclick=()=>{s.i++;renderQ();};
+  const record=(ok,given)=>{s.log.push({q,ok,given});store.res[q.id]=ok?1:0;save();next.hidden=false;next.focus();};
+  const showFb=(ok,extra)=>{fbBox.innerHTML="";const f=el("div","fb "+(ok?"ok":"bad"));f.append(el("b",null,ok?"Correct":"Not quite"));if(extra)f.append(extra);if(q.e)f.append(el("div",null,q.e));fbBox.append(f);};
+
+  if(q.type==="mcq"){
+    const order=shuffle(q.o.map((txt,i)=>({txt,i})));
+    const opts=el("div","opts");
+    const btns=order.map((o,k)=>{const b=el("button","opt");b.append(el("span","k",String(k+1)),el("span",null,o.txt));
+      b.onclick=()=>{btns.forEach((x,j)=>{x.disabled=true;if(order[j].i===q.a)x.classList.add("right");});
+        const ok=o.i===q.a;if(!ok)b.classList.add("wrong");showFb(ok);record(ok,o.txt);};
+      opts.append(b);return b;});
+    st.append(opts);
+    st._keys=e=>{const n=parseInt(e.key,10);if(n>=1&&n<=btns.length&&!btns[0].disabled)btns[n-1].click();};
+  } else {
+    const inp=el("input","ans"+(q.sql?" sql":""));inp.id="ans-"+q.id;inp.autocomplete="off";inp.spellcheck=false;
+    inp.placeholder=q.sql?"Type your SQL statement…":"Type your answer…";
+    const chk=el("button","btn primary","Check");
+    const go=()=>{if(!inp.value.trim())return;inp.disabled=true;chk.hidden=true;
+      const ok=q.a.some(a=>norm(a)===norm(inp.value));
+      const ex=el("div",null);ex.append(document.createTextNode("Model answer: "));ex.append(el("span","mono",q.e));
+      showFb(ok,ex);record(ok,inp.value);
+      if(!ok){const ov=el("button","btn ghost","My answer means the same: count it");ov.onclick=()=>{store.res[q.id]=1;s.log[s.log.length-1].ok=true;save();showFb(true,ex);ov.remove();};nav.prepend(ov);}
+    };
+    chk.onclick=go;inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();e.stopPropagation();if(!inp.disabled)go();else if(!next.hidden)next.click();}};
+    st.append(inp);nav.append(chk);
+    setTimeout(()=>inp.focus(),30);
+  }
+  nav.append(next);
+  st.append(fbBox,nav);
+  if(q.type==="mcq")st.append(el("div","hint","Keys 1–4 choose an answer · Enter goes to the next question"));
+}
+document.addEventListener("keydown",e=>{
+  const st=document.querySelector(".stage");if(!st)return;
+  if(st._keys&&!e.target.matches("input,textarea"))st._keys(e);
+  if(e.key==="Enter"&&!e.target.matches("input,textarea,button")){const n=[...st.querySelectorAll(".btn.primary")].find(b=>!b.hidden&&!b.disabled);if(n)n.click();}
+  if(session&&session.kind==="flash"&&!e.target.matches("input,textarea")){
+    if(e.key===" "){e.preventDefault();const c=st.querySelector(".card");if(c)c.click();}
+  }
+});
+
+function results(){
+  const s=session;const ok=s.log.filter(x=>x.ok).length;const n=s.log.length;
+  const st=stageShell(s.mock?"Mock SAU result":"Quiz result");
+  const pct=n?Math.round(ok/n*100):0;
+  const top=el("div","row");top.style.alignItems="baseline";top.style.gap="16px";
+  top.append(el("div","score",pct+"%"),el("div","muted",ok+" of "+n+" correct · "+Math.max(1,Math.round((Date.now()-s.t0)/60000))+" min"));
+  st.append(top);
+  st.append(el("div","fb info",pct>=85?"Excellent. You are ready for the SAU on these topics.":pct>=60?"Good base. Review the topics with the shortest bars below, then try again.":"Go through the flashcards for the weak topics first, then repeat the quiz."));
+  st.append(el("h2",null,"By topic"));
+  const tb=el("div","tbars");
+  const by={};s.log.forEach(x=>{(by[x.q.tid]=by[x.q.tid]||{c:0,n:0}).n++;if(x.ok)by[x.q.tid].c++;});
+  Object.keys(by).sort((a,b)=>by[a].c/by[a].n-by[b].c/by[b].n).forEach(id=>{
+    const r=el("div","tbar");r.append(el("span",null,topic(id).name),el("span","mono",by[id].c+"/"+by[id].n));
+    const b=el("div","bar");const i=el("i");i.style.width=(by[id].c/by[id].n*100)+"%";b.append(i);r.append(b);tb.append(r);});
+  st.append(tb);
+  const missed=s.log.filter(x=>!x.ok);
+  if(missed.length){st.append(el("h2",null,"Review these"));const m=el("div","miss");
+    missed.forEach(x=>{const d=el("div");d.append(el("strong",null,x.q.q.split("\n")[0]));
+      const ans=x.q.type==="mcq"?x.q.o[x.q.a]:x.q.e;const p=el("div","muted");p.append(document.createTextNode("Answer: "),el("span","mono",ans));d.append(p);m.append(d);});
+    st.append(m);}
+  const row=el("div","row");const again=el("button","btn primary","Try again");again.onclick=()=>startQuiz(s.mock);
+  const h=el("button","btn","Back to topics");h.onclick=home;row.append(again,h);st.append(row);
+}
+
+/* ===================== FLASHCARDS ===================== */
+function startFlash(){
+  const deck=shuffle(store.sel.map(topic).filter(Boolean).flatMap(t=>t.cards.map(c=>({term:c[0],def:c[1],tid:t.id}))));
+  session={kind:"flash",deck,known:0,total:deck.length};renderFlash();
+}
+function renderFlash(){
+  const s=session;
+  if(!s.deck.length){const st=stageShell("Flashcards");st.append(el("div","score","Done"),el("div","muted","All "+s.total+" cards marked as known."));
+    const row=el("div","row");const a=el("button","btn primary","Shuffle again");a.onclick=startFlash;const h=el("button","btn","Back to topics");h.onclick=home;row.append(a,h);st.append(row);return;}
+  const c=s.deck[0];
+  const st=stageShell("Flashcards",s.known,s.total);
+  st.append(el("span","chip",topic(c.tid).name));
+  const card=el("div","card");card.tabIndex=0;card.setAttribute("role","button");card.setAttribute("aria-label","Flip card");
+  const inn=el("div","card-in");const f=el("div","face");f.append(el("div","term",c.term),el("div","hint","tap or press space to flip"));
+  const b=el("div","face back");const d=el("div","def");d.style.whiteSpace="pre-line";d.textContent=c.def;b.append(el("div","eyebrow",c.term),d);
+  inn.append(f,b);card.append(inn);card.onclick=()=>card.classList.toggle("flip");
+  st.append(card);
+  const row=el("div","row");
+  const again=el("button","btn","Again");again.onclick=()=>{const x=s.deck.shift();s.deck.splice(Math.min(3,s.deck.length),0,x);renderFlash();};
+  const got=el("button","btn primary","Got it");got.onclick=()=>{s.deck.shift();s.known++;renderFlash();};
+  row.append(again,got,el("span","hint",s.deck.length+" left"));st.append(row);
+}
+
+/* ===================== WRITTEN ===================== */
+function startWritten(){
+  const list=store.sel.map(topic).filter(Boolean).flatMap(t=>t.written.map(w=>({...w,tid:t.id})));
+  session={kind:"written",list,i:0,got:0,max:0};renderW();
+}
+function renderW(){
+  const s=session;
+  if(s.i>=s.list.length){const st=stageShell("Written answers");const p=s.max?Math.round(s.got/s.max*100):0;
+    const top=el("div","row");top.style.alignItems="baseline";top.style.gap="16px";top.append(el("div","score",s.got+" / "+s.max),el("div","muted","marks ("+p+"%), self-assessed"));st.append(top);
+    const row=el("div","row");const a=el("button","btn primary","Start again");a.onclick=startWritten;const h=el("button","btn","Back to topics");h.onclick=home;row.append(a,h);st.append(row);return;}
+  const w=s.list[s.i];
+  const st=stageShell("Written answers",s.i,s.list.length);
+  const top=el("div","row");top.append(el("span","chip",topic(w.tid).name),el("span","mono muted","["+w.m+" mark"+(w.m>1?"s":"")+"]"));st.append(top);
+  const q=el("div","q");q.style.whiteSpace="pre-line";q.textContent=w.q;st.append(q);
+  const ta=el("textarea","ans");ta.id="w-"+w.tid+"-"+s.i;ta.placeholder="Write your answer as you would in the SAU, then check it against the mark scheme.";st.append(ta);
+  const box=el("div");const row=el("div","row");
+  const show=el("button","btn primary","Show mark scheme");
+  show.onclick=()=>{show.hidden=true;
+    const f=el("div","fb info");f.append(el("b",null,"Mark scheme: 1 mark per point"));const ul=el("ul","scheme");w.s.forEach(p=>ul.append(el("li",null,p)));f.append(ul);box.append(f);
+    const mk=el("div","row");mk.append(el("span",null,"How many marks did you get?"));const ms=el("div","marks");
+    for(let k=0;k<=w.m;k++){const b=el("button","btn",String(k));b.onclick=()=>{s.got+=k;s.max+=w.m;s.i++;renderW();};ms.append(b);}
+    mk.append(ms);box.append(mk);};
+  const skip=el("button","btn ghost","Skip");skip.onclick=()=>{s.i++;renderW();};
+  row.append(show,skip);st.append(row,box);
+}
+
+home();
+</script>
+</body>
+</html>
