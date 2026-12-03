@@ -1,0 +1,4 @@
+# Track only the SAU trainer; everything else in this folder stays private
+*
+!.gitignore
+!sau-11-2a-trainer.html
