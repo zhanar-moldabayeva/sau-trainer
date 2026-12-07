@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project Design SAU Trainer</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE: calm, exact study tool for Grade 11; plain words, no fuss.
+   IDEA: a drafting table for system design: you build DFDs and flowcharts piece by piece and the drawing grows.
+   PICTURE: the live diagram that assembles itself in "Build it" tasks; on home, the mode panel is the working surface.
+   COLOUR and TYPE: aluminium ground, black ink, orange pointer accent; night graphite. Geist for everything, Geist Mono for SQL.
+   LAYOUT: one column up to 980px; home = modes then topic grid; every mode = one focused working card. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#e9eaec,#141517);--card:light-dark(#ffffff,#1d1f22);--ink:light-dark(#111214,#eceef0);
+  --muted:light-dark(#5b5f66,#a3a8b0);--line:light-dark(#cdd0d5,#33363b);--acc:light-dark(#e04600,#ff6a2a);
+  --acc-ink:light-dark(#ffffff,#141517);--acc-soft:light-dark(#ffe6da,#3a2216);
+  --ok:light-dark(#16804a,#4cc583);--ok-soft:light-dark(#e0f3e8,#173527);--bad:light-dark(#c42d2d,#f07b7b);--bad-soft:light-dark(#fbe3e3,#3c1d1f);
+  --code:light-dark(#16181b,#0b0c0e);--code-ink:light-dark(#e6e8eb,#dfe3e7);
+  --f:"Geist",system-ui,"Segoe UI",sans-serif;--fm:"Geist Mono",Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f);overflow-x:clip}
+.wrap{max-width:980px;margin:0 auto;padding:clamp(20px,4vw,44px) max(16px,4vw) 56px;display:flex;flex-direction:column;gap:22px}
+h1,h2,h3{margin:0;line-height:1.08;text-wrap:balance;font-weight:600}
+h1{font-size:clamp(30px,5vw,46px);letter-spacing:-.02em}
+h2{font-size:22px}h3{font-size:17px}
+.sub{color:var(--muted);margin:6px 0 0}
+.top{display:flex;justify-content:space-between;gap:16px;align-items:flex-end;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:16px}
+.dial{text-align:right;font-size:14px;color:var(--muted)}
+.dial b{display:block;font-size:34px;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn{min-height:44px;border:1.5px solid var(--ink);background:var(--card);border-radius:8px;padding:8px 16px;font-weight:600}
+.btn.p{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.btn.g{border-color:var(--line)}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.mode{text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:4px;min-height:96px}
+.mode:hover{border-color:var(--acc)}
+.mode strong{font-size:18px}
+.mode span{color:var(--muted);font-size:14px}
+.mode.build{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.mode.build span,.mode.exam span{color:inherit;opacity:.85}
+.mode.exam{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px}
+.topic{background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;cursor:pointer}
+.topic.off{opacity:.5}
+.topic .th{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--muted)}
+.topic input{width:20px;height:20px;accent-color:var(--acc);margin:0}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc)}
+.meta{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.stage{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:clamp(16px,4vw,28px);display:flex;flex-direction:column;gap:16px}
+.stop{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.chip{align-self:flex-start;font-size:13px;font-weight:500;background:var(--acc-soft);border-radius:999px;padding:3px 12px}
+.prog{height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--acc);transition:width .25s}
+.q{font-size:18px;font-weight:500;line-height:1.45;white-space:pre-line}
+pre.code{background:var(--code);color:var(--code-ink);font:14px/1.5 var(--fm);padding:12px 14px;border-radius:8px;overflow-x:auto;margin:0;white-space:pre}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:8px;padding:11px 14px;min-height:44px}
+.opt:hover:not(:disabled){border-color:var(--acc)}
+.opt .k{font:500 13px var(--fm);border:1px solid var(--line);border-radius:4px;padding:0 6px;color:var(--muted);flex:none;margin-top:2px}
+.opt.right{border-color:var(--ok);background:var(--ok-soft)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.mono{font-family:var(--fm)}
+.ans{width:100%;font-size:16px;border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg)}
+.ans.sql,textarea.ans{font-family:var(--fm);font-size:15px}
+textarea.ans{min-height:130px;resize:vertical}
+.fb{border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.fb.ok{background:var(--ok-soft);border-left:4px solid var(--ok)}
+.fb.bad{background:var(--bad-soft);border-left:4px solid var(--bad)}
+.fb.info{background:var(--acc-soft);border-left:4px solid var(--acc)}
+.scheme{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.card{min-height:230px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:24px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:10px;cursor:pointer}
+.card.flip{background:var(--card);border-color:var(--acc)}
+.card .term{font-size:clamp(22px,4vw,30px);font-weight:600}
+.card .def{font-size:17px;max-width:60ch;white-space:pre-line}
+.hint{font-size:13px;color:var(--muted)}
+.score{font-size:52px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.tbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.tbar .bar{grid-column:1/-1}
+.miss{display:flex;flex-direction:column;gap:10px}
+.miss>div{border-left:3px solid var(--bad);padding:4px 0 4px 12px}
+.marks{display:flex;gap:6px;flex-wrap:wrap}.marks button{min-width:48px}
+/* build mode */
+.tasks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px}
+.task{text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.task:hover{border-color:var(--acc)}
+.task .tag{font-size:13px;color:var(--muted)}
+.task.done{border-color:var(--ok)}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.steps span{font-size:13px;border:1.5px solid var(--line);border-radius:999px;padding:3px 12px;color:var(--muted)}
+.steps span.on{border-color:var(--acc);color:var(--ink);font-weight:600}
+.steps span.ok{border-color:var(--ok);color:var(--ok)}
+.scen{background:var(--bg);border-radius:8px;padding:14px 16px;line-height:1.6}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;align-items:start}
+@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.items{display:flex;flex-direction:column;gap:8px}
+.it{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,170px);gap:8px;align-items:center;border:1.5px solid var(--line);border-radius:8px;padding:6px 8px 6px 12px}
+.it.ok{border-color:var(--ok);background:var(--ok-soft)}.it.bad{border-color:var(--bad);background:var(--bad-soft)}
+.it .why{grid-column:1/-1;font-size:13px;color:var(--muted)}
+select{min-height:40px;border:1.5px solid var(--line);border-radius:6px;background:var(--card);padding:4px 8px;font-size:15px;width:100%}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 8px;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px}
+.flow b{grid-column:1/-1;font-weight:600}
+.flow.ok{border-color:var(--ok);background:var(--ok-soft)}.flow.bad{border-color:var(--bad);background:var(--bad-soft)}
+.flow .msg{grid-column:1/-1;font-size:13px}
+.flow label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:2px}
+.pool,.seq{display:flex;flex-direction:column;gap:6px}
+.blk{text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:8px;padding:8px 12px;min-height:44px;display:flex;gap:10px;align-items:center}
+.blk .n{font:500 13px var(--fm);color:var(--muted);min-width:20px}
+.blk.ok{border-color:var(--ok);background:var(--ok-soft)}.blk.bad{border-color:var(--bad);background:var(--bad-soft)}
+.seq:empty::before{content:"Tap blocks on the left to add them here, top to bottom.";color:var(--muted);font-size:14px;border:1.5px dashed var(--line);border-radius:8px;padding:14px}
+.dia{background:var(--bg);border-radius:10px;padding:10px;overflow-x:auto}
+.dia svg{display:block;margin:0 auto;max-width:100%;height:auto}
+.dia text{font-family:var(--f);fill:var(--ink)}
+.s-ent{fill:var(--card);stroke:var(--ink);stroke-width:2}
+.s-proc{fill:var(--card);stroke:var(--acc);stroke-width:2}
+.s-store{fill:var(--card)}.s-store-l{fill:none;stroke:var(--ink);stroke-width:2}
+.s-edge{fill:none;stroke:var(--ink);stroke-width:1.6}
+.s-ah{fill:var(--ink)}
+.s-lab{font-size:11.5px;paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
+.s-id{font:600 11px var(--fm);fill:var(--muted)}
+.s-node{fill:var(--card);stroke:var(--ink);stroke-width:2}
+.s-dec{fill:var(--acc-soft);stroke:var(--acc);stroke-width:2}
+.s-yn{font-size:12px;font-weight:600;fill:var(--acc)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+footer{font-size:13px;color:var(--muted)}footer a{color:var(--acc)}
+@media(prefers-reduced-motion:reduce){.prog i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><h1>Project Design SAU Trainer</h1><p class="sub">Loading…</p></div>
+<script>
+{
+/* ============ THEORY CONTENT ============ */
+const T=[
+{id:"design",name:"Designing a new system & SMART objectives",lo:"Design stage of the project",
+ cards:[
+  ["Design stage","Planning exactly how the new system will work before it is built: objectives, DFD, database design, flowcharts, menu structure, prototypes, hardware & software requirements, benefits and limits."],
+  ["SMART objectives","Objectives that are Specific, Measurable, Achievable, Relevant and Time-bound."],
+  ["Specific","States exactly what the system will do, e.g. 'A student can register for a club online.'"],
+  ["Measurable","Success can be checked or counted, e.g. 'Search shows results in under 2 seconds.'"],
+  ["Achievable","Realistic with the time, skills and resources available."],
+  ["Relevant","Solves the client's real problem."],
+  ["Time-bound","Has a deadline, e.g. 'by 1 March'."],
+  ["Objectives → DFD","Each SMART objective becomes a process in the DFD; each DFD process gets its own flowchart."],
+  ["Minimum project DFD","Processes: Sign up, Sign in, Add data, Output data, Update data. At least two data stores."],
+  ["Menu structure","A hierarchy of modules or pages that shows how the user moves around the system."],
+  ["Intended benefits","Table Benefit | Description: the advantages of the new system over the old one."],
+  ["Limits","Table Limit | Description: functions the new system will NOT be able to do."]
+ ],
+ mcq:[
+  {q:"What does the M in SMART stand for?",o:["Measurable","Manageable","Modern","Minimal"],a:0,e:"Specific, Measurable, Achievable, Relevant, Time-bound."},
+  {q:"What does the T in SMART stand for?",o:["Time-bound","Testable","Technical","Total"],a:0,e:"The objective has a deadline."},
+  {q:"Which objective is SMART?",o:["By 1 March the system will let the librarian find a book by title in under 3 seconds","The system will be good and fast","The school will be better","Use the best computers available"],a:0,e:"It is specific, measurable (3 s), achievable, relevant and has a deadline."},
+  {q:"\"The website will be nice.\" Which SMART criteria does it fail most clearly?",o:["Specific and Measurable","Only Time-bound","Only Relevant","It is a SMART objective"],a:0,e:"'Nice' cannot be defined or measured."},
+  {q:"In the project, each SMART objective becomes a … in the DFD.",o:["process","external entity","data store","data flow"],a:0,e:"Objectives describe what the system does, so they become processes."},
+  {q:"How many flowcharts does the processing design need?",o:["One for each DFD process","Only one for the whole system","One for each data store","One for each table"],a:0,e:"Every process is described by its own flowchart."},
+  {q:"A table with columns Limit | Description lists…",o:["functions the new system cannot perform","hardware prices","validation rules","the client's complaints"],a:0,e:"Limits show what is outside the system."},
+  {q:"Intended benefits should be written as…",o:["advantages of the new system over the old system","a list of hardware","SQL queries","user passwords"],a:0,e:"Benefit | Description."},
+  {q:"What does a menu structure show?",o:["The hierarchy of modules or pages and how the user navigates","The data types of fields","The order of SQL queries","The cost of the system"],a:0,e:"It is like a site map or the program's main menu tree."},
+  {q:"Why is the design stage completed before development?",o:["Problems are cheaper to fix on paper and the client can agree the plan","It is required by the operating system","So no testing is needed later","To make the code longer"],a:0,e:"Design guides developers and is agreed with the client."}
+ ],
+ short:[
+  {q:"What does the A in SMART stand for?",a:["achievable","attainable"],e:"Achievable."},
+  {q:"What does the R in SMART stand for?",a:["relevant","realistic"],e:"Relevant."}
+ ],
+ written:[
+  {q:"Explain what SMART objectives are and write one SMART objective for a school canteen pre-ordering system.",m:3,s:["SMART = Specific, Measurable, Achievable, Relevant, Time-bound","Objectives describe clearly what the new system must do so success can be checked","A valid example, e.g. 'By 15 April, students can pre-order lunch online and receive a confirmation within 5 seconds'"]},
+  {q:"Explain two reasons why a system is designed before it is developed.",m:2,s:["Errors / missing features are found and fixed early when it is cheaper","The client can check and approve the design / developers have a clear plan / design is a basis for testing"]}
+ ]},
+
+{id:"dfd",name:"Data Flow Diagrams",lo:"11.2.2.1",
+ cards:[
+  ["DFD","A diagram that shows how data moves through a system: where it comes from, how it is processed, where it is stored and where it goes."],
+  ["External entity","A person, organisation or system outside the system that sends or receives data (also called a terminator). Drawn as a rectangle. e.g. Customer, Admin."],
+  ["Process","Something the system does to data. Rounded rectangle with an ID. Name = verb + singular noun, e.g. '2 Place order'."],
+  ["Data flow","An arrow labelled with the data that moves, e.g. 'order details'. Arrow into a process = input, out = output."],
+  ["Data store","Where data is kept, e.g. D1 Customers. Open-ended rectangle with an ID. Arrow into the store = write, out of the store = read."],
+  ["Level 0 (context diagram)","One process = the whole system, named after it (e.g. Library System), with all external entities. No data stores. Fits on one page."],
+  ["Level 1","Breaks the system into its main processes and shows the data stores."],
+  ["Level 2","Breaks one Level 1 process down into smaller sub-processes."],
+  ["Black hole","A process with inputs but no outputs."],
+  ["Miracle","A process with outputs but no inputs."],
+  ["Grey hole","A process whose outputs cannot be produced from its inputs."],
+  ["Forbidden connections","Entity → entity, entity ↔ data store, store → store. A process must always be between them. Data flows should not cross."],
+  ["Every data store needs…","At least one flow in (written) and at least one flow out (read)."],
+  ["Advantages of DFDs","Easy graphical view; shows the system's limits; understood by technical and non-technical people; part of documentation."],
+  ["Disadvantages of DFDs","Take a long time to draw; can confuse programmers; show no timing or order of steps."]
+ ],
+ mcq:[
+  {q:"In a DFD, how is a process drawn (as on bzfar)?",o:["Rounded rectangle with an ID","Plain rectangle without an ID","Diamond","Oval"],a:0,e:"Process = rounded rectangle with a number, e.g. 1, 2, 3."},
+  {q:"What does an external entity represent?",o:["A source or destination of data outside the system","A table inside the database","A calculation","A data store"],a:0,e:"e.g. Customer, Teacher, Bank."},
+  {q:"A Level 0 DFD is also called…",o:["a context diagram","an ERD","a flowchart","a data dictionary"],a:0,e:"It shows the system as one process."},
+  {q:"How many processes are drawn in a context diagram?",o:["One: the whole system","One for each objective","At least five","None"],a:0,e:"The single process is named after the system."},
+  {q:"A process has inputs but no outputs. This error is a…",o:["black hole","miracle","grey hole","data store"],a:0,e:"Data goes in and disappears."},
+  {q:"A process has outputs but no inputs. This error is a…",o:["miracle","black hole","grey hole","loop"],a:0,e:"Output appears from nothing."},
+  {q:"A process outputs 'exam results' but its only input is 'student name'. This error is a…",o:["grey hole","black hole","miracle","valid process"],a:0,e:"The outputs cannot be made from the inputs."},
+  {q:"Which connection is allowed in a DFD?",o:["External entity → process","External entity → external entity","External entity → data store","Data store → data store"],a:0,e:"A process must sit between entities and stores."},
+  {q:"Which is the best process name?",o:["Calculate commission","Commission","Calculating of all commissions","Customer"],a:0,e:"Verb + singular noun."},
+  {q:"Which of these is a data store?",o:["D2 Orders","Customer","Calculate total","Order details"],a:0,e:"Customer = entity, Calculate total = process, Order details = data flow."},
+  {q:"An arrow goes FROM data store D1 Users TO process 2 Sign in. It means…",o:["the process reads data from the store","the process writes data to the store","the user writes to the store","the store is deleted"],a:0,e:"Out of a store = read."},
+  {q:"What does a Level 1 DFD show that a context diagram does not?",o:["The main processes inside the system and the data stores","The external entities","The name of the system","Nothing new"],a:0,e:"Level 1 opens the single Level 0 process."},
+  {q:"bzfar lists 'Sensors that send data' as a data store. What is a sensor in a DFD really?",o:["An external entity (source of data)","A data store","A process","A data flow"],a:0,e:"A sensor sends data into the system; it does not keep it."},
+  {q:"Which is a disadvantage of DFDs?",o:["They take a long time to draw","Nobody can understand them","They show the code of the program","They replace testing"],a:0,e:"Also: they can confuse programmers and show no order of steps."}
+ ],
+ short:[
+  {q:"Name the DFD error: a process has inputs but no outputs.",a:["black hole","blackhole"],e:"Black hole."},
+  {q:"Another name for a Level 0 DFD.",a:["context diagram","context","context level diagram"],e:"Context diagram."}
+ ],
+ written:[
+  {q:"Name the four DFD symbols and state what each represents.",m:4,s:["External entity (rectangle): source / destination of data outside the system","Process (rounded rectangle, numbered): changes / handles data","Data flow (arrow, labelled): data moving between elements","Data store (open-ended rectangle, D1): where data is kept"]},
+  {q:"State two rules for drawing data flows in a DFD.",m:2,s:["Data cannot go directly from one external entity to another / from entity to store / from store to store: it must pass through a process","Every process needs at least one input and one output (no black holes / miracles); flows are labelled; flows should not cross"]},
+  {q:"Explain the difference between a Level 0 and a Level 1 DFD.",m:2,s:["Level 0 / context diagram shows the whole system as one process with its external entities (no data stores)","Level 1 splits the system into its main processes and shows the data stores and flows between them"]}
+ ]},
+
+{id:"flow",name:"Flowcharts (processing design)",lo:"11.2.2.3",
+ cards:[
+  ["Flowchart","A diagram of the sequence of steps and decisions in a process; one way to represent an algorithm."],
+  ["Terminator (oval)","Start or Stop."],
+  ["Input / Output (parallelogram)","Data is entered or displayed, e.g. 'Input password', 'Output total'."],
+  ["Process (rectangle)","An action or calculation, e.g. 'total ← total + mark'."],
+  ["Decision (diamond)","A question with two exits: Yes and No."],
+  ["Flow line (arrow)","Shows the order in which steps happen."],
+  ["Subroutine (rectangle with double side lines)","Runs another, separately defined algorithm."],
+  ["Loop","Shown by an arrow going back to an earlier step. bzfar also uses a hexagon for the start of a loop."],
+  ["Advantages","Shows the order of steps clearly; shows decisions; complexity is visible; easy to follow."],
+  ["Disadvantages","Slow to draw; hard to change; not good for large, complex algorithms."]
+ ],
+ mcq:[
+  {q:"Which symbol is used for a decision?",o:["Diamond","Rectangle","Parallelogram","Oval"],a:0,e:"A decision has a Yes and a No exit."},
+  {q:"What does a parallelogram mean in a flowchart?",o:["Input or output","Start or stop","A calculation","A decision"],a:0,e:"e.g. 'Input temperature'."},
+  {q:"What does an oval (terminator) mean?",o:["Start or stop","Input","Decision","Subroutine"],a:0,e:"Every algorithm has a Start; most have a Stop."},
+  {q:"\"total ← total + number\" is drawn in which symbol?",o:["Rectangle (process)","Parallelogram","Diamond","Oval"],a:0,e:"A calculation is a process."},
+  {q:"\"Read temperature from the sensor\" is drawn in which symbol?",o:["Parallelogram (input)","Rectangle","Diamond","Oval"],a:0,e:"Data comes in from outside → input."},
+  {q:"How many exits does a decision symbol have?",o:["Two: Yes and No","One","Three","As many as needed"],a:0,e:"A yes/no question."},
+  {q:"How is repetition (a loop) shown in a flowchart?",o:["An arrow goes back to an earlier step","Two ovals are drawn","The chart is drawn twice","With a data store"],a:0,e:"Often after a decision."},
+  {q:"A rectangle with double vertical lines on its sides is a…",o:["subroutine (predefined process)","decision","data store","terminator"],a:0,e:"It calls another algorithm."},
+  {q:"Heater control: after the decision 'Is the temperature too low?' the answer is No. What happens next?",o:["Go back to reading the temperature","Stop the program","Turn the heater on","Input the required temperature again"],a:0,e:"The system keeps checking (a loop)."},
+  {q:"count ← 1; while count ≤ 3: output count; count ← count + 1. What is output?",o:["1 2 3","1 2","0 1 2 3","1 2 3 4"],a:0,e:"The loop stops when count becomes 4."},
+  {q:"Which is a disadvantage of flowcharts?",o:["Hard to change and unsuitable for very large algorithms","They cannot show decisions","They hide the order of steps","They need a compiler"],a:0,e:"Also slow to draw by hand."}
+ ],
+ short:[
+  {q:"Which shape is used for a decision?",a:["diamond","rhombus","diamond shape"],e:"Diamond."},
+  {q:"Which symbol name is used for Start / Stop?",a:["terminator","oval","terminal","ellipse"],e:"Terminator (oval)."}
+ ],
+ written:[
+  {q:"Describe the purpose of four different flowchart symbols.",m:4,s:["Oval / terminator: start or end","Parallelogram: input or output","Rectangle: process / calculation","Diamond: decision with Yes/No exits (also arrow = order, subroutine = call another algorithm)"]},
+  {q:"Give one advantage and one disadvantage of using flowcharts.",m:2,s:["Advantage: clear sequence / decisions visible / easy to understand for non-programmers","Disadvantage: time-consuming / hard to modify / not suited to large complex algorithms"]}
+ ]},
+
+{id:"proto",name:"Prototyping",lo:"11.2.2.4 · 11.2.2.5",
+ cards:[
+  ["Prototype","A model of the future system that shows screen layouts, menus, input and output forms and how the system will work. It does not fully work."],
+  ["Why prototype","To test flow, layout, content and usability with the user BEFORE the full system is built. The client must approve it."],
+  ["What to prototype","Main window (template), input forms (e.g. add a new user), output forms (reports, lists), menu."],
+  ["Main window prototype","Template only, no real content, straight lines, clear elements, annotated."],
+  ["Evidence of approval","Screenshot in the report and a business letter / feedback from the client approving the prototype."],
+  ["Ways to make one","Hand drawing; wireframe tools (moqups, diagrams.net); PowerPoint shapes."],
+  ["Advantages","User takes part in design; checks it meets user needs; designer learns what the user wants; errors found earlier; missing functions spotted easily."],
+  ["Disadvantages","Time-consuming and expensive; can limit the designer's ideas; complexity of the real system may be underestimated."]
+ ],
+ mcq:[
+  {q:"What is a prototype?",o:["A model of the future system showing its interface; it does not fully work","The finished, tested system","A list of hardware","A database table"],a:0,e:"It shows layouts, menus and forms."},
+  {q:"Who must approve the prototype?",o:["The client / user","Only the programmer","The internet provider","Nobody"],a:0,e:"Approval is evidence the design meets their needs."},
+  {q:"Which is an advantage of prototyping?",o:["Errors and missing functions are found early","It is always cheap and quick","No testing is needed later","The final code is written automatically"],a:0,e:"The user sees the design before it is built."},
+  {q:"Which is a disadvantage of prototyping?",o:["It can be time-consuming and expensive","Users cannot see the design","It hides missing functions","It cannot show menus"],a:0,e:"Also it can limit the designer's ideas."},
+  {q:"Which is NOT a usual way of making a prototype?",o:["Writing the final database code","Hand drawing","A wireframe tool such as moqups","PowerPoint shapes"],a:0,e:"A prototype comes before the real code."},
+  {q:"Why does the main window prototype contain no real content?",o:["To focus on layout and structure","Because content is secret","Because forms cannot hold text","To save electricity"],a:0,e:"It is a template."},
+  {q:"An input form prototype for 'Add new user' should mainly show…",o:["Labels, input fields and buttons such as Save / Cancel","The SQL to create the table","The server's CPU speed","Last year's sales"],a:0,e:"What the user will type and click."},
+  {q:"How does the student show the client approved the prototype in the project?",o:["A business letter / feedback from the client with screenshots","A photo of the computer","A long code listing","Nothing is needed"],a:0,e:"bzfar: screenshot + business letter."}
+ ],
+ short:[
+  {q:"A model of the future system shown to the client before it is built is called a …",a:["prototype","a prototype"],e:"Prototype."}
+ ],
+ written:[
+  {q:"Explain the term 'prototyping'.",m:2,s:["Making a model / mock-up of the new system's interface (screens, forms, menus) that does not fully work","Shown to the user to get feedback / approval before full development"]},
+  {q:"Give two advantages and one disadvantage of prototyping.",m:3,s:["Advantage: user is involved / design checked against needs","Advantage: errors or missing functions found early / designer understands user","Disadvantage: time-consuming and expensive / can limit ideas / complexity underestimated"]},
+  {q:"Describe what an input form prototype for adding a new user should contain.",m:3,s:["Labels and input fields, e.g. name, surname, login, password, email","Controls: Save / Submit and Cancel buttons; hints or validation messages","Clear layout with annotation explaining each element"]}
+ ]},
+
+{id:"hw",name:"Hardware & software requirements",lo:"11.3.2.1 · 11.3.1.4",
+ cards:[
+  ["Hardware requirements","The minimum and recommended parameters of hardware needed for the system to run without delays."],
+  ["Software requirements","The programs needed for all functions of the new system: development software (for the designer) and system / user software (for the user)."],
+  ["Minimum hardware factors","CPU speed · RAM · free disk space · graphics card · monitor resolution · peripherals (e.g. fingerprint scanner)."],
+  ["Minimum vs recommended","Minimum: the lowest specification that can run the system. Recommended: the specification for smooth, fast work."],
+  ["Hardware table","Device | Characteristics | Purpose of using"],
+  ["Software table","Software | Purpose of using"],
+  ["Justify every choice","Saying what you chose is not enough: explain WHY the system needs it, or it is only a preference."],
+  ["Best outcome","The new system runs on the client's existing hardware and software."],
+  ["Typical web-system software","Developer: XAMPP / Apache local server, MySQL / MariaDB, code editor. User: operating system + web browser."]
+ ],
+ mcq:[
+  {q:"Which is part of the minimum hardware requirements?",o:["Amount of RAM","The programming language","The client's name","The colour of the website"],a:0,e:"Also CPU, storage, graphics, resolution, peripherals."},
+  {q:"What is the difference between minimum and recommended requirements?",o:["Minimum = lowest spec that runs; recommended = spec for smooth work","They are the same","Recommended is always lower","Minimum is for developers only"],a:0,e:"Recommended gives better performance."},
+  {q:"Which is development software for a web database project?",o:["XAMPP / Apache local server","A fingerprint scanner","A monitor","A printer driver for the client only"],a:0,e:"The developer needs a server to test the system."},
+  {q:"Which software does the USER of a web-based system need?",o:["A web browser","A compiler","phpMyAdmin","A local Apache server"],a:0,e:"The system is opened in a browser."},
+  {q:"A fingerprint scanner in a hardware requirements table is an example of…",o:["a peripheral","RAM","software","a data store"],a:0,e:"An extra input device."},
+  {q:"Why must each hardware choice be justified?",o:["To show why the system needs it, not just a preference","Because the teacher likes long text","So it costs more","It does not need to be"],a:0,e:"e.g. a 17-inch monitor because the client's desk is small and the detail is enough."},
+  {q:"What is the best outcome for hardware and software?",o:["The system runs on the client's existing equipment","The client buys all new computers","The system needs a supercomputer","Only the developer can run it"],a:0,e:"Cheapest and simplest for the client."},
+  {q:"What are the columns of the hardware requirements table?",o:["Device | Characteristics | Purpose of using","Name | Type | Length","Benefit | Description","Limit | Description"],a:0,e:"Software table: Software | Purpose of using."},
+  {q:"A computer has too little RAM for the system. What is the likely effect?",o:["The system runs slowly or may not run","The screen becomes bigger","The database deletes itself","Nothing"],a:0,e:"RAM holds running programs and data."}
+ ],
+ short:[
+  {q:"Abbreviation for the working memory listed in hardware requirements.",a:["ram"],e:"RAM."}
+ ],
+ written:[
+  {q:"Explain how hardware can affect an application.",m:2,s:["Slow CPU / too little RAM makes the application slow or unable to run","Low screen resolution, small storage or missing peripherals limit what it can show, store or input"]},
+  {q:"Write two hardware and two software requirements, each justified, for a web-based school library system.",m:4,s:["Hardware 1 with purpose, e.g. CPU 2 GHz+ to run the browser smoothly","Hardware 2 with purpose, e.g. 4 GB RAM / barcode scanner to read book codes","Software 1 with purpose, e.g. web browser so librarians can open the system","Software 2 with purpose, e.g. XAMPP (Apache + MySQL) to host and test the database"]}
+ ]},
+
+{id:"sql",name:"SQL: SELECT from several tables",lo:"11.4.2.4",
+ cards:[
+  ["Why several tables","After normalisation data is split into tables; a query joins them back using keys."],
+  ["Pattern","SELECT table.column, …\nFROM table1, table2, …\nWHERE key1 = key2 [AND key3 = key4];"],
+  ["table.column","Prefix each field with its table name (students.student_id) because the same field name can be in several tables."],
+  ["Join condition","Foreign key = primary key, e.g. students.student_id = results.student_id."],
+  ["Forgotten condition","Every row is combined with every row of the other table (Cartesian product): far too many rows."],
+  ["No match = no row","A record with no matching row in the other table does not appear in the result."]
+ ],
+ mcq:[
+  {q:"Tables used in these questions:\nHow many rows does this query return?",code:"students(student_id, student_name)      results(student_id, workshop_id, score)\n 5  Aidana Kairat                        5   3  91\n 8  Alikhan Nurlybek                     5  12  89\n13  Alina Zhakup                         8   3  91\n45  Bekzat Sabir                        13   7  74\n\nSELECT students.student_name, results.score\nFROM students, results\nWHERE students.student_id = results.student_id;",o:["4","5","16","8"],a:0,e:"One row per matching result: Aidana ×2, Alikhan, Alina."},
+  {q:"Same query. Why does Bekzat Sabir not appear?",o:["He has no matching row in results","His name is too long","Rows with id 45 are hidden","The query sorts him out"],a:0,e:"No match → no row."},
+  {q:"workshops has 4 rows. You join students, results and workshops but forget workshops.workshop_id = results.workshop_id. How many rows?",o:["16 (4 matches × 4 workshops)","4","12","64"],a:0,e:"Each matched pair is combined with every workshop."},
+  {q:"Which condition links students and results?",o:["students.student_id = results.student_id","students.student_name = results.score","results.workshop_id = students.student_id","students = results"],a:0,e:"Foreign key = primary key."},
+  {q:"Why write students.student_id instead of only student_id?",o:["The same field name exists in more than one table","It makes the query faster","SQL requires capital letters","To delete the field"],a:0,e:"It removes ambiguity."},
+  {q:"workshops: 3 Web Page Design, 4 HTML Forms, 7 SQL Data Queries, 12 Data Normalisation. Which title never appears when workshops is joined with results?",o:["HTML Forms","Web Page Design","SQL Data Queries","Data Normalisation"],a:0,e:"No result row has workshop_id 4."},
+  {q:"Which keyword combines two join conditions?",o:["AND","OR","PLUS","JOIN ALL"],a:0,e:"WHERE a = b AND c = d."},
+  {q:"SELECT workshops.title FROM workshops, results WHERE workshops.workshop_id = results.workshop_id AND results.score = 91; returns…",o:["Web Page Design, Web Page Design","Data Normalisation","SQL Data Queries","HTML Forms"],a:0,e:"Both 91 scores are in workshop 3."}
+ ],
+ short:[
+  {q:"Write the WHERE condition that links workshops and results (on workshop_id).",sql:1,a:["workshops.workshop_id=results.workshop_id","results.workshop_id=workshops.workshop_id","where workshops.workshop_id=results.workshop_id","where results.workshop_id=workshops.workshop_id"],e:"workshops.workshop_id = results.workshop_id"},
+  {q:"Write a query showing students.student_name and results.score for every result.",sql:1,a:["select students.student_name,results.score from students,results where students.student_id=results.student_id","select students.student_name,results.score from students,results where results.student_id=students.student_id","select students.student_name,results.score from results,students where students.student_id=results.student_id","select students.student_name,results.score from results,students where results.student_id=students.student_id"],e:"SELECT students.student_name, results.score FROM students, results WHERE students.student_id = results.student_id;"}
+ ],
+ written:[
+  {q:"Tables students(student_id, student_name), workshops(workshop_id, title), results(student_id, workshop_id, score). Write a query that outputs student name, workshop title and score for all scores above 80.",m:4,s:["SELECT students.student_name, workshops.title, results.score","FROM students, workshops, results","WHERE students.student_id = results.student_id AND workshops.workshop_id = results.workshop_id","AND results.score > 80"]}
+ ]}
+];
+
+/* ============ BUILD TASKS ============ */
+const B=[
+{id:"d1",kind:"dfd",title:"School library: context diagram",tag:"DFD · Level 0",
+ scen:"A school library system. Students request books and receive a loan confirmation. The librarian enters details of new books and receives a weekly overdue report. Book and loan data are kept in the system's tables.",
+ items:[
+  {t:"Library System",c:"process",n:"0",why:"At Level 0 the whole system is one process named after the system."},
+  {t:"Student",c:"entity",why:"Outside the system; sends requests and receives confirmations."},
+  {t:"Librarian",c:"entity",why:"Outside the system; supplies book details and receives reports."},
+  {t:"Books table",c:"none",why:"Data stores are hidden inside the single process at Level 0."},
+  {t:"Bookshelf",c:"none",why:"Physical furniture, not data."},
+  {t:"Book request",c:"none",why:"This is a data flow (an arrow), not a box."}
+ ],
+ flows:[
+  {l:"book request",f:"Student",to:"Library System"},
+  {l:"loan confirmation",f:"Library System",to:"Student"},
+  {l:"new book details",f:"Librarian",to:"Library System"},
+  {l:"overdue report",f:"Library System",to:"Librarian"}
+ ]},
+{id:"d2",kind:"dfd",title:"Online food ordering",tag:"DFD · Level 1",
+ scen:"A café's ordering website. A customer registers by entering their details, which are saved. The customer places an order: the system reads the customer's info and the dish prices from the menu, saves the order and sends an order confirmation. The admin adds dish details to the menu. New orders are read and an order list is sent to the kitchen.",
+ items:[
+  {t:"Customer",c:"entity",why:"Sends details and orders, receives confirmation."},
+  {t:"Admin",c:"entity",why:"Supplies dish details."},
+  {t:"Kitchen",c:"entity",why:"Receives the order list; outside the system."},
+  {t:"Register customer",c:"process",n:"1",why:"Verb + noun: something the system does."},
+  {t:"Place order",c:"process",n:"2",why:"Handles the order."},
+  {t:"Update menu",c:"process",n:"3",why:"Writes dish details to the menu."},
+  {t:"Send order list",c:"process",n:"4",why:"Reads new orders and outputs the list."},
+  {t:"Customers",c:"store",n:"D1",why:"Customer records are kept here."},
+  {t:"Menu",c:"store",n:"D2",why:"Dishes and prices are kept here."},
+  {t:"Orders",c:"store",n:"D3",why:"Orders are kept here."},
+  {t:"Delivery car",c:"none",why:"Physical object, not part of the data system."},
+  {t:"Chef cooks the meal",c:"none",why:"A physical activity, not data processing."}
+ ],
+ flows:[
+  {l:"customer details",f:"Customer",to:"Register customer"},
+  {l:"new customer record",f:"Register customer",to:"Customers"},
+  {l:"order details",f:"Customer",to:"Place order"},
+  {l:"customer info",f:"Customers",to:"Place order"},
+  {l:"dish prices",f:"Menu",to:"Place order"},
+  {l:"order record",f:"Place order",to:"Orders"},
+  {l:"order confirmation",f:"Place order",to:"Customer"},
+  {l:"dish details",f:"Admin",to:"Update menu"},
+  {l:"new dish",f:"Update menu",to:"Menu"},
+  {l:"new orders",f:"Orders",to:"Send order list"},
+  {l:"order list",f:"Send order list",to:"Kitchen"}
+ ]},
+{id:"d3",kind:"dfd",title:"School club registration",tag:"DFD · Level 1 · project style",
+ scen:"A student signs up by entering registration details, which are saved as a new user. To sign in, the student enters a login and password; the system reads the stored user data and returns an access message. A teacher adds club details, which are saved. The teacher asks for the club list: the system reads the club data and outputs a club list report.",
+ items:[
+  {t:"Student",c:"entity",why:"Outside the system; signs up and signs in."},
+  {t:"Teacher",c:"entity",why:"Adds clubs and receives the report."},
+  {t:"Sign up",c:"process",n:"1",why:"Creates a user record."},
+  {t:"Sign in",c:"process",n:"2",why:"Checks login data."},
+  {t:"Add club",c:"process",n:"3",why:"Saves a club."},
+  {t:"Output club list",c:"process",n:"4",why:"Reads clubs and produces a report."},
+  {t:"Users",c:"store",n:"D1",why:"User accounts are kept here."},
+  {t:"Clubs",c:"store",n:"D2",why:"Club records are kept here."},
+  {t:"Wi-Fi router",c:"none",why:"Hardware, not part of a DFD."},
+  {t:"Login and password",c:"none",why:"This is data moving: a data flow."}
+ ],
+ flows:[
+  {l:"registration details",f:"Student",to:"Sign up"},
+  {l:"new user record",f:"Sign up",to:"Users"},
+  {l:"login and password",f:"Student",to:"Sign in"},
+  {l:"stored user data",f:"Users",to:"Sign in"},
+  {l:"access message",f:"Sign in",to:"Student"},
+  {l:"club details",f:"Teacher",to:"Add club"},
+  {l:"new club record",f:"Add club",to:"Clubs"},
+  {l:"club data",f:"Clubs",to:"Output club list"},
+  {l:"club list report",f:"Output club list",to:"Teacher"}
+ ]},
+{id:"f1",kind:"flow",title:"Heater control (exam question)",tag:"Flowchart · 5 marks",
+ scen:"A computer controls the temperature of a liquid. First the operator enters the required temperature. The computer then keeps reading the temperature from a sensor. If it is lower than the required temperature, the heater is turned on; otherwise the heater is turned off. Then it reads the temperature again.",
+ nodes:[{t:"Start",s:"term"},{t:"Input required temperature",s:"io"},{t:"Read temperature from sensor",s:"io"},{t:"Temperature < required?",s:"dec"},{t:"Turn heater on",s:"proc"},{t:"Turn heater off",s:"proc"}],
+ edges:[[0,1],[1,2],[2,3],[3,4,"Yes"],[3,5,"No"],[4,2],[5,2]]},
+{id:"f2",kind:"flow",title:"Pass or fail",tag:"Flowchart · selection",
+ scen:"A program inputs three marks, calculates the average and outputs \"Pass\" if the average is 50 or more, otherwise \"Fail\".",
+ nodes:[{t:"Start",s:"term"},{t:"Input mark1, mark2, mark3",s:"io"},{t:"average ← (mark1 + mark2 + mark3) / 3",s:"proc"},{t:"average ≥ 50?",s:"dec"},{t:"Output \"Pass\"",s:"io"},{t:"Output \"Fail\"",s:"io"},{t:"Stop",s:"term"}],
+ edges:[[0,1],[1,2],[2,3],[3,4,"Yes"],[3,5,"No"],[4,6],[5,6]]},
+{id:"f3",kind:"flow",title:"Sum of N numbers",tag:"Flowchart · loop with counter",
+ scen:"Input how many numbers N will be entered. Set total and count to 0. While count is less than N: input a number, add it to the total and add 1 to count. When the loop ends, output the total.",
+ nodes:[{t:"Start",s:"term"},{t:"Input N",s:"io"},{t:"total ← 0, count ← 0",s:"proc"},{t:"count < N?",s:"dec"},{t:"Input number",s:"io"},{t:"total ← total + number",s:"proc"},{t:"count ← count + 1",s:"proc"},{t:"Output total",s:"io"},{t:"Stop",s:"term"}],
+ edges:[[0,1],[1,2],[2,3],[3,4,"Yes"],[4,5],[5,6],[6,3],[3,7,"No"],[7,8]]},
+{id:"f4",kind:"flow",title:"Sign in with 3 attempts",tag:"Flowchart · project process",
+ scen:"The Sign in process. Set attempts to 0. The user inputs login and password. If they are correct, output \"Welcome\" and stop. If not, add 1 to attempts. If attempts = 3, output \"Account blocked\" and stop; otherwise ask for login and password again.",
+ nodes:[{t:"Start",s:"term"},{t:"attempts ← 0",s:"proc"},{t:"Input login and password",s:"io"},{t:"Login and password correct?",s:"dec"},{t:"attempts ← attempts + 1",s:"proc"},{t:"attempts = 3?",s:"dec"},{t:"Output \"Account blocked\"",s:"io"},{t:"Output \"Welcome\"",s:"io"},{t:"Stop",s:"term"}],
+ edges:[[0,1],[1,2],[2,3],[3,7,"Yes"],[3,4,"No"],[4,5],[5,6,"Yes"],[5,2,"No"],[6,8],[7,8]]}
+];
+
+/* ============ STATE ============ */
+const KEY="sau112b-v1";
+let st={sel:T.map(t=>t.id),res:{},built:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)st=Object.assign(st,s);}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}};
+const app=document.getElementById("app");
+let ses=null;
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const topic=id=>T.find(t=>t.id===id);
+const objs=t=>t.mcq.map((m,i)=>({...m,type:"mcq",id:t.id+"-m"+i,tid:t.id})).concat(t.short.map((s,i)=>({...s,type:"short",id:t.id+"-s"+i,tid:t.id})));
+const mastery=t=>{const q=objs(t);const c=q.filter(x=>st.res[x.id]===1).length;return{c,n:q.length,p:c/q.length};};
+const norm=s=>s.toLowerCase().replace(/[“”"`’]/g,"'").replace(/\s+/g," ").replace(/\s*([,=()<>*;])\s*/g,"$1").replace(/[;.\s]+$/,"").trim();
+
+/* ============ HOME ============ */
+function home(){
+  ses=null;app.innerHTML="";window.scrollTo(0,0);
+  const all=T.reduce((a,t)=>{const m=mastery(t);a.c+=m.c;a.n+=m.n;return a;},{c:0,n:0});
+  const built=B.filter(b=>st.built[b.id]).length;
+  const top=el("header","top");const l=el("div");
+  l.append(el("h1",null,"Project Design SAU Trainer"),el("p","sub","Grade 11 NIS 2.0 · Term 2 · Unit 11.2B Project development: Design"));
+  const d=el("div","dial");d.append(el("b",null,Math.round(all.c/all.n*100)+"%"),document.createTextNode(all.c+"/"+all.n+" questions · "+built+"/"+B.length+" diagrams built"));
+  top.append(l,d);app.append(top);
+  const sel=st.sel.filter(topic);
+  const n=f=>sel.reduce((a,id)=>a+f(topic(id)),0);
+  const m=el("div","modes");
+  const mk=(t,s,fn,c)=>{const b=el("button","mode"+(c?" "+c:""));b.append(el("strong",null,t),el("span",null,s));b.onclick=fn;return b;};
+  m.append(
+    mk("Build it",B.filter(b=>b.kind==="dfd").length+" DFDs and "+B.filter(b=>b.kind==="flow").length+" flowcharts, step by step",buildList,"build"),
+    mk("Flashcards",n(t=>t.cards.length)+" terms from selected topics",startFlash),
+    mk("Practice quiz",n(t=>objs(t).length)+" questions with explanations",()=>startQuiz(false)),
+    mk("Written answers",n(t=>t.written.length)+" exam questions with mark schemes",startWritten),
+    mk("Mock SAU","20 mixed questions from all 6 topics",()=>startQuiz(true),"exam"));
+  if(!sel.length)[1,2,3].forEach(i=>m.children[i].disabled=true);
+  app.append(m);
+  const h=el("div","head");h.append(el("h2",null,"Topics"));
+  const r=el("div","row");const a1=el("button","btn g","Select all");a1.onclick=()=>{st.sel=T.map(t=>t.id);save();home();};
+  const a2=el("button","btn g","Clear");a2.onclick=()=>{st.sel=[];save();home();};r.append(a1,a2);h.append(r);app.append(h);
+  const g=el("div","topics");
+  T.forEach((t,i)=>{const on=sel.includes(t.id);const mm=mastery(t);
+    const c=el("label","topic"+(on?"":" off"));const th=el("div","th");const cb=el("input");cb.type="checkbox";cb.checked=on;cb.id="t-"+t.id;
+    cb.onchange=()=>{st.sel=cb.checked?[...new Set([...st.sel,t.id])]:st.sel.filter(x=>x!==t.id);save();home();};
+    th.append(cb,el("span",null,"LO "+t.lo));
+    const bar=el("div","bar");const bi=el("i");bi.style.width=mm.p*100+"%";bar.append(bi);
+    const meta=el("div","meta");meta.append(el("span",null,mm.c+"/"+mm.n+" mastered"),el("span",null,t.cards.length+" cards · "+t.written.length+" written"));
+    c.append(th,el("h3",null,(i+1)+". "+t.name),bar,meta);g.append(c);});
+  app.append(g);
+  const f=el("footer");f.innerHTML='Based on the <a href="https://www.bzfar.org/publ/computer_system_hardware/input_ouput_devices/grade_11_nis_programme_2_0/10-1-0-262" target="_blank" rel="noopener">bzfar.org Unit 11.2B</a> lessons. ERD and data dictionary are not included. Progress is saved in this browser only.';
+  app.append(f);
+}
+function shell(label,i,n){
+  app.innerHTML="";window.scrollTo(0,0);
+  const s=el("div","stage");const t=el("div","stop");const b=el("button","btn g","← Home");b.onclick=home;
+  t.append(b,el("span",null,label+(n?" · "+(i+1)+" / "+n:"")));s.append(t);
+  if(n){const p=el("div","prog");const x=el("i");x.style.width=i/n*100+"%";p.append(x);s.append(p);}
+  app.append(s);return s;
+}
+
+/* ============ QUIZ ============ */
+function startQuiz(mock){
+  let pool;
+  if(mock){pool=[];T.forEach(t=>pool.push(...shuffle(objs(t)).slice(0,3)));
+    const rest=shuffle(T.flatMap(objs).filter(q=>!pool.includes(q)));pool=shuffle(pool.concat(rest.slice(0,20-pool.length)));}
+  else{pool=shuffle(st.sel.map(topic).filter(Boolean).flatMap(objs));pool.sort((a,b)=>(st.res[a.id]===1)-(st.res[b.id]===1));}
+  ses={kind:"quiz",mock,pool,i:0,log:[],t0:Date.now()};renderQ();
+}
+function renderQ(){
+  const s=ses;if(s.i>=s.pool.length)return results();
+  const q=s.pool[s.i];const S=shell(s.mock?"Mock SAU":"Practice quiz",s.i,s.pool.length);
+  S.append(el("span","chip",topic(q.tid).name),el("div","q",q.q));
+  if(q.code)S.append(el("pre","code",q.code));
+  const fb=el("div");const nav=el("div","row");
+  const next=el("button","btn p",s.i+1<s.pool.length?"Next question →":"See results");next.hidden=true;next.onclick=()=>{s.i++;renderQ();};
+  const rec=(ok,g)=>{s.log.push({q,ok,g});st.res[q.id]=ok?1:0;save();next.hidden=false;next.focus();};
+  const show=(ok,extra)=>{fb.innerHTML="";const f=el("div","fb "+(ok?"ok":"bad"));f.append(el("b",null,ok?"Correct":"Not quite"));if(extra)f.append(extra);if(q.e&&q.type==="mcq")f.append(el("div",null,q.e));fb.append(f);};
+  if(q.type==="mcq"){
+    const ord=shuffle(q.o.map((txt,i)=>({txt,i})));const box=el("div","opts");
+    const bs=ord.map((o,k)=>{const b=el("button","opt");b.append(el("span","k",String(k+1)),el("span",null,o.txt));
+      b.onclick=()=>{bs.forEach((x,j)=>{x.disabled=true;if(ord[j].i===q.a)x.classList.add("right");});const ok=o.i===q.a;if(!ok)b.classList.add("wrong");show(ok);rec(ok,o.txt);};
+      box.append(b);return b;});
+    S.append(box);S._keys=e=>{const n=parseInt(e.key,10);if(n>=1&&n<=bs.length&&!bs[0].disabled)bs[n-1].click();};
+  }else{
+    const inp=el("input","ans"+(q.sql?" sql":""));inp.id="a-"+q.id;inp.autocomplete="off";inp.spellcheck=false;inp.placeholder=q.sql?"Type your SQL…":"Type your answer…";
+    const chk=el("button","btn p","Check");
+    const ex=()=>{const d=el("div");d.append(document.createTextNode("Model answer: "),el("span","mono",q.e));return d;};
+    const go=()=>{if(!inp.value.trim())return;inp.disabled=true;chk.hidden=true;const ok=q.a.some(a=>norm(a)===norm(inp.value));show(ok,ex());rec(ok,inp.value);
+      if(!ok){const ov=el("button","btn g","My answer means the same: count it");ov.onclick=()=>{st.res[q.id]=1;s.log[s.log.length-1].ok=true;save();show(true,ex());ov.remove();};nav.prepend(ov);}};
+    chk.onclick=go;inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();e.stopPropagation();if(!inp.disabled)go();else if(!next.hidden)next.click();}};
+    S.append(inp);nav.append(chk);setTimeout(()=>inp.focus(),30);
+  }
+  nav.append(next);S.append(fb,nav);
+  if(q.type==="mcq")S.append(el("div","hint","Keys 1–4 choose an answer · Enter goes on"));
+}
+function results(){
+  const s=ses;const ok=s.log.filter(x=>x.ok).length,n=s.log.length,p=n?Math.round(ok/n*100):0;
+  const S=shell(s.mock?"Mock SAU result":"Quiz result");
+  const r=el("div","row");r.append(el("div","score",p+"%"),el("div","sub",ok+" of "+n+" correct · "+Math.max(1,Math.round((Date.now()-s.t0)/60000))+" min"));S.append(r);
+  S.append(el("div","fb info",p>=85?"Excellent: you are ready on these topics.":p>=60?"Good base. Review the weakest topics below and try again.":"Go through the flashcards for the weak topics first, then repeat."));
+  S.append(el("h2",null,"By topic"));
+  const by={};s.log.forEach(x=>{const b=by[x.q.tid]=by[x.q.tid]||{c:0,n:0};b.n++;if(x.ok)b.c++;});
+  Object.keys(by).sort((a,b)=>by[a].c/by[a].n-by[b].c/by[b].n).forEach(id=>{const t=el("div","tbar");t.append(el("span",null,topic(id).name),el("span","mono",by[id].c+"/"+by[id].n));
+    const b=el("div","bar");const i=el("i");i.style.width=by[id].c/by[id].n*100+"%";b.append(i);t.append(b);S.append(t);});
+  const miss=s.log.filter(x=>!x.ok);
+  if(miss.length){S.append(el("h2",null,"Review these"));const m=el("div","miss");
+    miss.forEach(x=>{const d=el("div");d.append(el("strong",null,x.q.q.split("\n")[0]));const p2=el("div","sub");p2.append(document.createTextNode("Answer: "),el("span","mono",x.q.type==="mcq"?x.q.o[x.q.a]:x.q.e));d.append(p2);m.append(d);});S.append(m);}
+  const row=el("div","row");const a=el("button","btn p","Try again");a.onclick=()=>startQuiz(s.mock);const h=el("button","btn","Home");h.onclick=home;row.append(a,h);S.append(row);
+}
+
+/* ============ FLASHCARDS ============ */
+function startFlash(){const deck=shuffle(st.sel.map(topic).filter(Boolean).flatMap(t=>t.cards.map(c=>({term:c[0],def:c[1],tid:t.id}))));ses={kind:"flash",deck,known:0,total:deck.length};renderF();}
+function renderF(){
+  const s=ses;
+  if(!s.deck.length){const S=shell("Flashcards");S.append(el("div","score","Done"),el("p","sub","All "+s.total+" cards marked as known."));
+    const r=el("div","row");const a=el("button","btn p","Shuffle again");a.onclick=startFlash;const h=el("button","btn","Home");h.onclick=home;r.append(a,h);S.append(r);return;}
+  const c=s.deck[0];const S=shell("Flashcards",s.known,s.total);
+  S.append(el("span","chip",topic(c.tid).name));
+  const card=el("button","card");card.id="card";
+  const front=()=>{card.classList.remove("flip");card.innerHTML="";card.append(el("div","term",c.term),el("div","hint","Tap or press Space to see the meaning"));};
+  const back=()=>{card.classList.add("flip");card.innerHTML="";card.append(el("div","hint",c.term),el("div","def",c.def));};
+  front();card.onclick=()=>card.classList.contains("flip")?front():back();S.append(card);
+  const r=el("div","row");
+  const ag=el("button","btn","Again");ag.onclick=()=>{const x=s.deck.shift();s.deck.splice(Math.min(3,s.deck.length),0,x);renderF();};
+  const ok=el("button","btn p","Got it");ok.onclick=()=>{s.deck.shift();s.known++;renderF();};
+  r.append(ag,ok,el("span","hint",s.deck.length+" left"));S.append(r);
+}
+
+/* ============ WRITTEN ============ */
+function startWritten(){ses={kind:"written",list:st.sel.map(topic).filter(Boolean).flatMap(t=>t.written.map(w=>({...w,tid:t.id}))),i:0,got:0,max:0};renderW();}
+function renderW(){
+  const s=ses;
+  if(s.i>=s.list.length){const S=shell("Written answers");const r=el("div","row");r.append(el("div","score",s.got+" / "+s.max),el("div","sub","marks, self-assessed"));S.append(r);
+    const r2=el("div","row");const a=el("button","btn p","Start again");a.onclick=startWritten;const h=el("button","btn","Home");h.onclick=home;r2.append(a,h);S.append(r2);return;}
+  const w=s.list[s.i];const S=shell("Written answers",s.i,s.list.length);
+  const t=el("div","row");t.append(el("span","chip",topic(w.tid).name),el("span","hint","["+w.m+" mark"+(w.m>1?"s":"")+"]"));S.append(t,el("div","q",w.q));
+  const ta=el("textarea","ans");ta.id="w-"+w.tid+"-"+s.i;ta.placeholder="Write your answer as in the SAU, then compare it with the mark scheme.";S.append(ta);
+  const box=el("div");box.style.display="flex";box.style.flexDirection="column";box.style.gap="12px";
+  const r=el("div","row");const sh=el("button","btn p","Show mark scheme");
+  sh.onclick=()=>{sh.hidden=true;const f=el("div","fb info");f.append(el("b",null,"Mark scheme: 1 mark per point"));const ul=el("ul","scheme");w.s.forEach(p=>ul.append(el("li",null,p)));f.append(ul);box.append(f);
+    const mk=el("div","row");mk.append(el("span",null,"Your marks:"));const ms=el("div","marks");
+    for(let k=0;k<=w.m;k++){const b=el("button","btn",String(k));b.onclick=()=>{s.got+=k;s.max+=w.m;s.i++;renderW();};ms.append(b);}mk.append(ms);box.append(mk);};
+  const sk=el("button","btn g","Skip");sk.onclick=()=>{s.i++;renderW();};r.append(sh,sk);S.append(r,box);
+}
+
+/* ============ BUILD: LIST ============ */
+function buildList(){
+  ses=null;app.innerHTML="";window.scrollTo(0,0);
+  const t=el("div","stop");const b=el("button","btn g","← Home");b.onclick=home;t.append(b);app.append(t);
+  app.append(el("h1",null,"Build it"),el("p","sub","Read the situation, then construct the diagram one step at a time. Each step is checked before the drawing grows."));
+  [["dfd","Data flow diagrams"],["flow","Flowcharts"]].forEach(([k,name])=>{
+    app.append(el("h2",null,name));const g=el("div","tasks");
+    B.filter(x=>x.kind===k).forEach(x=>{const c=el("button","task"+(st.built[x.id]?" done":""));c.append(el("span","tag",x.tag+(st.built[x.id]?" · built ✓":"")),el("h3",null,x.title),el("span","hint",x.scen.slice(0,110)+"…"));
+      c.onclick=()=>x.kind==="dfd"?startDFD(x):startFC(x);g.append(c);});
+    app.append(g);});
+}
+function buildShell(x,steps,cur){
+  app.innerHTML="";window.scrollTo(0,0);
+  const S=el("div","stage");const t=el("div","stop");const b=el("button","btn g","← All tasks");b.onclick=buildList;t.append(b,el("span",null,x.tag));S.append(t);
+  S.append(el("h2",null,x.title));
+  const sp=el("div","steps");steps.forEach((n,i)=>sp.append(el("span",i<cur?"ok":i===cur?"on":"",(i+1)+". "+n)));S.append(sp);
+  S.append(el("div","scen",x.scen));app.append(S);return S;
+}
+
+/* ============ DFD BUILDER ============ */
+const TYPES={entity:"External entity",process:"Process",store:"Data store",none:"Not a box in this DFD"};
+function startDFD(x){ses={kind:"dfd",x,step:0,cls:{},flows:x.flows.map(()=>({f:"",to:"",ok:false})),order:shuffle(x.items.map((_,i)=>i)),fOrder:shuffle(x.flows.map((_,i)=>i))};renderDFD();}
+function renderDFD(){
+  const s=ses,x=s.x;const steps=["Find the boxes","Connect data flows","Check the diagram"];
+  const S=buildShell(x,steps,s.step);
+  const boxes=x.items.filter(i=>i.c!=="none");
+  if(s.step===0){
+    S.append(el("div","fb info","Step 1. For each item decide what it is in the DFD. Ask: is it outside the system and sends or receives data (entity)? Does the system DO something (process, verb + noun)? Is data KEPT there (data store)? Or is it a data flow / not data at all?"));
+    const list=el("div","items");const rows=[];
+    s.order.forEach(i=>{const it=x.items[i];const r=el("div","it");r.append(el("span",null,it.t));
+      const sel=el("select");sel.id="c-"+i;sel.setAttribute("aria-label","Type of "+it.t);
+      sel.append(new Option("Choose…",""));Object.entries(TYPES).forEach(([k,v])=>sel.append(new Option(v,k)));sel.value=s.cls[i]||"";
+      sel.onchange=()=>{s.cls[i]=sel.value;r.className="it";const w=r.querySelector(".why");if(w)w.remove();};
+      r.append(sel);list.append(r);rows.push({i,r,sel});});
+    S.append(list);
+    const fb=el("div");const row=el("div","row");
+    const chk=el("button","btn p","Check step 1");
+    chk.onclick=()=>{let bad=0;rows.forEach(({i,r})=>{const it=x.items[i];const ok=s.cls[i]===it.c;r.className="it "+(ok?"ok":"bad");if(!ok)bad++;
+        const old=r.querySelector(".why");if(old)old.remove();if(!ok&&s.cls[i])r.append(el("div","why",it.why));});
+      fb.innerHTML="";
+      if(!bad){s.step=1;renderDFD();}
+      else fb.append(el("div","fb bad",bad+" item"+(bad>1?"s are":" is")+" not right yet. Read the hints and try again."));};
+    const ans=el("button","btn g","Show answer");ans.onclick=()=>{x.items.forEach((it,i)=>s.cls[i]=it.c);s.step=1;renderDFD();};
+    row.append(chk,ans);S.append(fb,row);
+    return;
+  }
+  const g=el("div","grid2");const left=el("div","items");const dia=el("div","dia");
+  dia.innerHTML=dfdSVG(x,s.flows.map(f=>f.ok));
+  const leg=el("div","legend");leg.innerHTML="<span>▭ external entity</span><span>▢ process (rounded, numbered)</span><span>⊐ data store (D1…)</span><span>→ data flow</span>";
+  const right=el("div");right.style.display="flex";right.style.flexDirection="column";right.style.gap="8px";right.append(dia,leg);
+  if(s.step===1){
+    S.append(el("div","fb info","Step 2. For each data flow choose where it starts and where it ends. Remember: a process must always sit between an entity and a data store, between two entities and between two stores. Correct flows are drawn on the diagram."));
+    const names=boxes.map(b=>b.t);
+    s.fOrder.forEach(k=>{const f=x.flows[k];const st2=s.flows[k];const r=el("div","flow"+(st2.ok?" ok":""));r.append(el("b",null,"“"+f.l+"”"));
+      const mk=(lab,key)=>{const L=el("label");L.append(document.createTextNode(lab));const sel=el("select");sel.id="fl-"+k+"-"+key;sel.append(new Option("Choose…",""));names.forEach(n=>sel.append(new Option(n,n)));sel.value=st2[key];sel.disabled=st2.ok;sel.onchange=()=>{st2[key]=sel.value;r.classList.remove("bad");const m=r.querySelector(".msg");if(m)m.remove();};L.append(sel);return L;};
+      r.append(mk("From",'f'),mk("To",'to'));left.append(r);r.dataset.k=k;});
+    g.append(left,right);S.append(g);
+    const fb=el("div");const row=el("div","row");const chk=el("button","btn p","Check flows");
+    chk.onclick=()=>{let bad=0;
+      left.querySelectorAll(".flow").forEach(r=>{const k=+r.dataset.k;const f=x.flows[k],a=s.flows[k];if(a.ok)return;
+        const m0=r.querySelector(".msg");if(m0)m0.remove();
+        if(!a.f||!a.to){bad++;return;}
+        const msg=flowRule(x,a.f,a.to);
+        if(!msg&&a.f===f.f&&a.to===f.to){a.ok=true;return;}
+        bad++;r.classList.add("bad");r.append(el("div","msg",msg||"This connection is allowed, but it is not what the situation describes. Who sends “"+f.l+"” and who receives it?"));});
+      if(!bad){s.step=2;renderDFD();return;}
+      dia.innerHTML=dfdSVG(x,s.flows.map(f=>f.ok));
+      left.querySelectorAll(".flow").forEach(r=>{if(s.flows[+r.dataset.k].ok){r.classList.add("ok");r.querySelectorAll("select").forEach(z=>z.disabled=true);}});
+      fb.innerHTML="";fb.append(el("div","fb bad",bad+" flow"+(bad>1?"s":"")+" still to fix (or not chosen)."));};
+    const ans=el("button","btn g","Show answer");ans.onclick=()=>{s.flows.forEach((a,k)=>{a.f=x.flows[k].f;a.to=x.flows[k].to;a.ok=true;});s.step=2;renderDFD();};
+    row.append(chk,ans);S.append(fb,row);return;
+  }
+  st.built[x.id]=1;save();
+  dia.innerHTML=dfdSVG(x,x.flows.map(()=>true));
+  S.append(right);
+  const ch=el("div","fb ok");ch.append(el("b",null,"Diagram complete. Check it like an examiner:"));const ul=el("ul","scheme");
+  const procs=boxes.filter(b=>b.c==="process"),stores=boxes.filter(b=>b.c==="store");
+  procs.forEach(p=>{const i=x.flows.filter(f=>f.to===p.t).length,o=x.flows.filter(f=>f.f===p.t).length;ul.append(el("li",null,"Process "+p.n+" “"+p.t+"”: "+i+" input"+(i!==1?"s":"")+", "+o+" output"+(o!==1?"s":"")+" → no black hole or miracle."));});
+  stores.forEach(d=>{const w=x.flows.filter(f=>f.to===d.t).length,r=x.flows.filter(f=>f.f===d.t).length;ul.append(el("li",null,d.n+" “"+d.t+"”: written "+w+"×, read "+r+"× → every store is both written and read."));});
+  if(!stores.length)ul.append(el("li",null,"Level 0: one process for the whole system, no data stores shown."));
+  ul.append(el("li",null,"No flow goes entity → entity, entity ↔ store or store → store. Every flow has a label."));
+  ch.append(ul);S.append(ch);
+  const row=el("div","row");const a=el("button","btn p","Next task");a.onclick=()=>{const i=B.indexOf(x);const n=B[i+1];n?(n.kind==="dfd"?startDFD(n):startFC(n)):buildList();};
+  const r=el("button","btn","Do it again");r.onclick=()=>startDFD(x);row.append(a,r);S.append(row);
+}
+function flowRule(x,f,to){
+  const ty=n=>(x.items.find(i=>i.t===n)||{}).c;const a=ty(f),b=ty(to);
+  if(f===to)return "A data flow must connect two different boxes.";
+  if(a==="entity"&&b==="entity")return "Rule broken: data cannot go directly from one external entity to another. It must pass through a process.";
+  if((a==="entity"&&b==="store")||(a==="store"&&b==="entity"))return "Rule broken: an external entity cannot read or write a data store directly. A process must be between them.";
+  if(a==="store"&&b==="store")return "Rule broken: data cannot move from one data store to another without a process.";
+  return "";
+}
+function dfdSVG(x,done){
+  const boxes=x.items.filter(i=>i.c!=="none");
+  const ents=boxes.filter(b=>b.c==="entity"),procs=boxes.filter(b=>b.c==="process"),stores=boxes.filter(b=>b.c==="store");
+  const W=760,R=100;const col={};
+  let L=ents,Rt=stores;
+  if(!stores.length){L=ents.filter((_,i)=>i%2===0);Rt=ents.filter((_,i)=>i%2===1);}
+  const n=Math.max(L.length,procs.length,Rt.length,1);const H=n*R+20;
+  const place=(arr,cx,w,h)=>arr.forEach((b,i)=>{col[b.t]={x:cx,y:10+(H-20)/arr.length*(i+.5),w,h,b};});
+  place(L,95,150,48);place(procs,380,180,66);place(Rt,665,160,44);
+  let o=`<svg viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="Data flow diagram"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="s-ah" d="M0,0 L10,5 L0,10 z"/></marker></defs>`;
+  const edge=(A,Bb)=>{let dx=Bb.x-A.x,dy=Bb.y-A.y;const len=Math.hypot(dx,dy)||1;const ux=dx/len,uy=dy/len;const cl=(N,sx,sy)=>{const t=Math.min(N.w/2/Math.abs(sx||1e-9),N.h/2/Math.abs(sy||1e-9));return[N.x+sx*t,N.y+sy*t];};return{a:cl(A,ux,uy),b:cl(Bb,-ux,-uy),ux,uy};};
+  let lab="";
+  x.flows.forEach((f,k)=>{if(!done[k])return;const A=col[f.f],Bb=col[f.to];if(!A||!Bb)return;
+    const e=edge(A,Bb);const rev=x.flows.some((g,j)=>g.f===f.to&&g.to===f.f);const off=rev?8:0;const px=-e.uy*off,py=e.ux*off;
+    const x1=e.a[0]+px,y1=e.a[1]+py,x2=e.b[0]+px,y2=e.b[1]+py;
+    o+=`<line class="s-edge" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" marker-end="url(#ah)"/>`;
+    const mx=(x1+x2)/2+px*1.6,my=(y1+y2)/2+py*1.6;
+    lab+=`<text class="s-lab" x="${mx.toFixed(1)}" y="${(my+4).toFixed(1)}" text-anchor="middle">${esc(f.l)}</text>`;});
+  Object.values(col).forEach(N=>{const x0=N.x-N.w/2,y0=N.y-N.h/2,b=N.b;
+    if(b.c==="entity")o+=`<rect class="s-ent" x="${x0}" y="${y0}" width="${N.w}" height="${N.h}"/>${txt(b.t,N.x,N.y,20)}`;
+    else if(b.c==="process")o+=`<rect class="s-proc" x="${x0}" y="${y0}" width="${N.w}" height="${N.h}" rx="12"/><line class="s-proc" x1="${x0}" x2="${x0+N.w}" y1="${y0+20}" y2="${y0+20}"/><text class="s-id" x="${N.x}" y="${y0+14}" text-anchor="middle">${esc(b.n)}</text>${txt(b.t,N.x,N.y+10,22)}`;
+    else o+=`<rect class="s-store" x="${x0}" y="${y0}" width="${N.w}" height="${N.h}"/><path class="s-store-l" d="M${x0+N.w} ${y0} H${x0} V${y0+N.h} H${x0+N.w} M${x0+36} ${y0} V${y0+N.h}"/><text class="s-id" x="${x0+18}" y="${N.y+4}" text-anchor="middle">${esc(b.n)}</text>${txt(b.t,x0+36+(N.w-36)/2,N.y,16)}`;});
+  return o+lab+"</svg>";
+}
+function txt(t,x,y,max){
+  const w=t.split(" ");const lines=[];let cur="";w.forEach(v=>{if((cur+" "+v).trim().length>max&&cur){lines.push(cur);cur=v;}else cur=(cur+" "+v).trim();});lines.push(cur);
+  const y0=y-(lines.length-1)*7.5+4.5;
+  return `<text font-size="13" text-anchor="middle">${lines.map((l,i)=>`<tspan x="${x}" y="${(y0+i*15).toFixed(1)}">${esc(l)}</tspan>`).join("")}</text>`;
+}
+
+/* ============ FLOWCHART BUILDER ============ */
+const SYM={term:"Terminator (oval)",io:"Input / Output (parallelogram)",proc:"Process (rectangle)",dec:"Decision (diamond)"};
+function startFC(x){ses={kind:"fc",x,step:0,sym:{},seq:[],pool:shuffle(x.nodes.map((_,i)=>i)),br:{}};renderFC();}
+function renderFC(){
+  const s=ses,x=s.x;const steps=["Choose symbols","Put blocks in order","Connect Yes / No","Final flowchart"];
+  const S=buildShell(x,steps,s.step);
+  if(s.step===0){
+    S.append(el("div","fb info","Step 1. Choose the correct symbol for each block. Start/Stop → oval; data entered or shown → parallelogram; calculation or action → rectangle; question with Yes/No → diamond."));
+    const list=el("div","items");const rows=[];
+    s.pool.forEach(i=>{const n=x.nodes[i];const r=el("div","it");r.append(el("span",null,n.t));const sel=el("select");sel.id="s-"+i;sel.setAttribute("aria-label","Symbol for "+n.t);
+      sel.append(new Option("Choose…",""));Object.entries(SYM).forEach(([k,v])=>sel.append(new Option(v,k)));sel.value=s.sym[i]||"";sel.onchange=()=>{s.sym[i]=sel.value;r.className="it";};
+      r.append(sel);list.append(r);rows.push({i,r});});
+    S.append(list);const fb=el("div");const row=el("div","row");
+    const chk=el("button","btn p","Check step 1");
+    chk.onclick=()=>{let bad=0;rows.forEach(({i,r})=>{const ok=s.sym[i]===x.nodes[i].s;r.className="it "+(ok?"ok":"bad");if(!ok)bad++;});
+      if(!bad){s.step=1;renderFC();}else{fb.innerHTML="";fb.append(el("div","fb bad",bad+" symbol"+(bad>1?"s are":" is")+" wrong. Hint: 'Input…', 'Read…' and 'Output…' are parallelograms; questions ending in ? are diamonds."));}};
+    const ans=el("button","btn g","Show answer");ans.onclick=()=>{x.nodes.forEach((n,i)=>s.sym[i]=n.s);s.step=1;renderFC();};
+    row.append(chk,ans);S.append(fb,row);return;
+  }
+  if(s.step===1){
+    S.append(el("div","fb info","Step 2. Tap the blocks in the order they appear in the flowchart, from top to bottom. After a decision, put the Yes branch first, then the No branch. Tap a placed block to remove it."));
+    const g=el("div","grid2");const pool=el("div","pool"),seq=el("div","seq");
+    const L=el("div");L.append(el("h3",null,"Blocks"),pool);const Rr=el("div");Rr.append(el("h3",null,"Your flowchart (top → bottom)"),seq);
+    L.style.cssText=Rr.style.cssText="display:flex;flex-direction:column;gap:8px";
+    const draw=()=>{pool.innerHTML="";seq.innerHTML="";
+      s.pool.filter(i=>!s.seq.includes(i)).forEach(i=>{const b=el("button","blk");b.append(el("span","n",shapeIcon(x.nodes[i].s)),el("span",null,x.nodes[i].t));b.onclick=()=>{s.seq.push(i);draw();};pool.append(b);});
+      s.seq.forEach((i,k)=>{const b=el("button","blk");b.dataset.k=k;b.append(el("span","n",String(k+1)),el("span",null,shapeIcon(x.nodes[i].s)+"  "+x.nodes[i].t));b.onclick=()=>{s.seq.splice(k,1);draw();};seq.append(b);});
+      if(!pool.children.length)pool.append(el("span","hint","All blocks placed."));};
+    draw();g.append(L,Rr);S.append(g);
+    const fb=el("div");const row=el("div","row");const chk=el("button","btn p","Check order");
+    chk.onclick=()=>{fb.innerHTML="";if(s.seq.length<x.nodes.length){fb.append(el("div","fb bad","Place all "+x.nodes.length+" blocks first."));return;}
+      let first=-1;s.seq.forEach((i,k)=>{const b=seq.children[k];const ok=i===k;b.classList.add(ok?"ok":"bad");if(!ok&&first<0)first=k;});
+      if(first<0){s.step=2;renderFC();return;}
+      fb.append(el("div","fb bad","Block "+(first+1)+" is in the wrong place. The correct block at position "+(first+1)+" is “"+x.nodes[first].t+"”. Tap red blocks to remove them and try again."));};
+    const ans=el("button","btn g","Show answer");ans.onclick=()=>{s.seq=x.nodes.map((_,i)=>i);s.step=2;renderFC();};
+    row.append(chk,ans);S.append(fb,row);return;
+  }
+  const dia=el("div","dia");
+  if(s.step===2){
+    S.append(el("div","fb info","Step 3. For each decision, choose which block the Yes arrow and the No arrow go to. An arrow back to an earlier block makes a loop."));
+    const decs=x.nodes.map((n,i)=>i).filter(i=>x.nodes[i].s==="dec");
+    const list=el("div","items");const rows=[];
+    decs.forEach(d=>{const r=el("div","flow");r.append(el("b",null,"◇ "+x.nodes[d].t));
+      ["Yes","No"].forEach(yn=>{const L=el("label");L.append(document.createTextNode(yn+" →"));const sel=el("select");sel.id="b-"+d+"-"+yn;sel.append(new Option("Choose…",""));
+        x.nodes.forEach((n,i)=>{if(i!==d)sel.append(new Option((i+1)+". "+n.t,String(i)));});sel.value=s.br[d+yn]??"";sel.onchange=()=>{s.br[d+yn]=sel.value;r.classList.remove("bad","ok");};L.append(sel);r.append(L);});
+      list.append(r);rows.push({d,r});});
+    dia.innerHTML=flowSVG(x,false);
+    const g=el("div","grid2");g.append(list,dia);S.append(g);
+    const fb=el("div");const row=el("div","row");const chk=el("button","btn p","Check branches");
+    chk.onclick=()=>{let bad=0;rows.forEach(({d,r})=>{const ok=["Yes","No"].every(yn=>{const e=x.edges.find(e=>e[0]===d&&e[2]===yn);return e&&String(e[1])===s.br[d+yn];});r.classList.add(ok?"ok":"bad");if(!ok)bad++;});
+      fb.innerHTML="";if(!bad){s.step=3;renderFC();}else fb.append(el("div","fb bad","Not yet. Read the situation again: what should happen when the answer is Yes? And when it is No?"));};
+    const ans=el("button","btn g","Show answer");ans.onclick=()=>{s.step=3;renderFC();};
+    row.append(chk,ans);S.append(fb,row);return;
+  }
+  st.built[x.id]=1;save();
+  dia.innerHTML=flowSVG(x,true);S.append(dia);
+  const ch=el("div","fb ok");ch.append(el("b",null,"Flowchart complete. Examiner checklist:"));const ul=el("ul","scheme");
+  ["Starts with a terminator"+(x.nodes.some(n=>n.t==="Stop")?" and ends with Stop":" (a control system may loop for ever, with no Stop)"),
+   "Inputs and outputs are parallelograms, calculations are rectangles",
+   "Every decision is a diamond with two labelled exits: Yes and No",
+   "Arrows show the order; arrows back to an earlier step form loops"].forEach(t=>ul.append(el("li",null,t)));
+  ch.append(ul);S.append(ch);
+  const row=el("div","row");const a=el("button","btn p","Next task");a.onclick=()=>{const i=B.indexOf(x);const n=B[i+1];n?(n.kind==="dfd"?startDFD(n):startFC(n)):buildList();};
+  const r=el("button","btn","Do it again");r.onclick=()=>startFC(x);row.append(a,r);S.append(row);
+}
+const shapeIcon=s=>({term:"⬭",io:"▱",proc:"▭",dec:"◇"}[s]);
+function flowSVG(x,full){
+  const nw=230,cx=300,gap=36;const hs={term:40,io:44,proc:44,dec:70};let y=14;
+  const P=x.nodes.map(n=>{const h=hs[n.s];const p={y,h,cy:y+h/2};y+=h+gap;return p;});
+  const H=y-gap+14,W=600;
+  const half=s=>s==="io"?nw/2-8:nw/2;
+  let o=`<svg viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="Flowchart"><defs><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path class="s-ah" d="M0,0 L10,5 L0,10 z"/></marker></defs>`;
+  let rl=0,ll=0,lab="";
+  const es=x.edges.filter(e=>full||!e[2]);
+  es.slice().sort((a,b)=>Math.abs(a[1]-a[0])-Math.abs(b[1]-b[0])).forEach(e=>{const [a,b,t]=e;const A=P[a],Bp=P[b];
+    if(b===a+1){o+=`<line class="s-edge" x1="${cx}" y1="${A.y+A.h}" x2="${cx}" y2="${Bp.y}" marker-end="url(#fa)"/>`;if(t)lab+=`<text class="s-yn" x="${cx+8}" y="${A.y+A.h+15}">${t}</text>`;}
+    else if(b>a){const lx=cx+nw/2+22+rl*18;rl++;const sx=cx+half(x.nodes[a].s),ex=cx+half(x.nodes[b].s);
+      o+=`<path class="s-edge" d="M${sx} ${A.cy} H${lx} V${Bp.cy} H${ex}" marker-end="url(#fa)"/>`;if(t)lab+=`<text class="s-yn" x="${sx+6}" y="${A.cy-6}">${t}</text>`;}
+    else{const lx=cx-nw/2-22-ll*18;ll++;const sx=cx-half(x.nodes[a].s),ex=cx-half(x.nodes[b].s);
+      o+=`<path class="s-edge" d="M${sx} ${A.cy} H${lx} V${Bp.cy} H${ex}" marker-end="url(#fa)"/>`;if(t)lab+=`<text class="s-yn" x="${sx-6}" y="${A.cy-6}" text-anchor="end">${t}</text>`;}});
+  x.nodes.forEach((n,i)=>{const p=P[i],x0=cx-nw/2;
+    if(n.s==="term")o+=`<rect class="s-node" x="${x0+30}" y="${p.y}" width="${nw-60}" height="${p.h}" rx="20"/>`;
+    else if(n.s==="io")o+=`<polygon class="s-node" points="${x0+16},${p.y} ${x0+nw},${p.y} ${x0+nw-16},${p.y+p.h} ${x0},${p.y+p.h}"/>`;
+    else if(n.s==="proc")o+=`<rect class="s-node" x="${x0}" y="${p.y}" width="${nw}" height="${p.h}"/>`;
+    else o+=`<polygon class="s-dec" points="${cx},${p.y} ${x0+nw},${p.cy} ${cx},${p.y+p.h} ${x0},${p.cy}"/>`;
+    o+=txt(n.t,cx,p.cy,n.s==="dec"?20:30);});
+  return o+lab+"</svg>";
+}
+
+/* ============ KEYS + START ============ */
+document.addEventListener("keydown",e=>{
+  const S=document.querySelector(".stage");if(!S)return;
+  if(S._keys&&!e.target.matches("input,textarea,select"))S._keys(e);
+  if(ses&&ses.kind==="flash"&&e.key===" "&&!e.target.matches("input,textarea,button")){e.preventDefault();const c=document.getElementById("card");if(c)c.click();}
+  if(e.key==="Enter"&&!e.target.matches("input,textarea,button,select")){const n=[...S.querySelectorAll(".btn.p")].find(b=>!b.hidden&&!b.disabled);if(n)n.click();}
+});
+home();
+}
+</script>
+</body>
+</html>
